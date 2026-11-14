@@ -103,7 +103,8 @@ export default function AdminTeachersPage() {
     return value;
   };
 
-  const toAmount = (value: string) => {
+  const toAmount = (value: string | number) => {
+    if (typeof value === "number") return value;
     if (value.trim() === "") return undefined;
     return Number(value);
   };

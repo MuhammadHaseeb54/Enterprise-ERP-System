@@ -1,9 +1,12 @@
 import axios from "axios";
 
-const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
+function getApiBaseUrl(): string {
+  const rawUrl = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api").trim().replace(/\/+$/, "");
+  return rawUrl.endsWith("/api") ? rawUrl : `${rawUrl}/api`;
+}
 
 export const apiClient = axios.create({
-  baseURL,
+  baseURL: getApiBaseUrl(),
 });
 
 apiClient.interceptors.request.use((config) => {

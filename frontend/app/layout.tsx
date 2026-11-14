@@ -13,8 +13,8 @@ const jetBrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ERP System",
-  description: "Role-based ERP for admin, teacher, and student workflows",
+  title: "Enterprise ERP System",
+  description: "Executive HR & role-based educational ERP system",
 };
 
 export default function RootLayout({
@@ -25,9 +25,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${jetBrainsMono.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${jetBrainsMono.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col bg-slate-950 text-slate-100">
+      <body className="min-h-full flex flex-col bg-[#0D0E12] text-[#F4F5F8] font-sans selection:bg-[#E9FFA6] selection:text-black">
         {children}
       </body>
     </html>

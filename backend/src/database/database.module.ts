@@ -20,29 +20,69 @@ import { SeedService } from "./seed.service";
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
-        const dbUrl = config.get<string>("DATABASE_URL") || "";
+        const rawDbUrl =
+          config.get<string>("DATABASE_URL") ||
+          config.get<string>("POSTGRES_URL") ||
+          config.get<string>("SUPABASE_DATABASE_URL") ||
+          "";
+
+        const dbUrl = rawDbUrl.trim();
+
         const isSsl =
           dbUrl.includes("sslmode=require") ||
-          dbUrl.includes("neon.tech") ||
           dbUrl.includes("supabase.co") ||
-          config.get<string>("DATABASE_SSL") === "true";
+          dbUrl.includes("supabase.com") ||
+          dbUrl.includes("pooler.supabase.com") ||
+          dbUrl.includes("neon.tech") ||
+          config.get<string>("DATABASE_SSL") === "true" ||
+          process.env.NODE_ENV === "production";
 
+        // Strip query params handled natively by pg to avoid handshake errors
         let cleanUrl = dbUrl
           .replace(/([?&])channel_binding=[^&]+(&|$)/g, "$1")
           .replace(/([?&])sslmode=[^&]+(&|$)/g, "$1");
-        cleanUrl = cleanUrl.replace(/[?&]$/, "");
+        cleanUrl = cleanUrl.replace(/\?&/, "?").replace(/[?&]$/, "");
 
         return {
           type: "postgres",
-          url: cleanUrl,
+          url: cleanUrl || undefined,
           ssl: isSsl ? { rejectUnauthorized: false } : false,
-          extra: isSsl ? { ssl: { rejectUnauthorized: false } } : undefined,
-          entities: [User, Student, Teacher, Attendance, Fee, Alert, AcademicActivity, Payment, Exam, Result, Salary],
+          extra: isSsl
+            ? {
+                ssl: { rejectUnauthorized: false },
+                connectionTimeoutMillis: 10000,
+              }
+            : undefined,
+          entities: [
+            User,
+            Student,
+            Teacher,
+            Attendance,
+            Fee,
+            Alert,
+            AcademicActivity,
+            Payment,
+            Exam,
+            Result,
+            Salary,
+          ],
           synchronize: true,
         };
       },
     }),
-    TypeOrmModule.forFeature([User, Student, Teacher, Attendance, Fee, Alert, AcademicActivity, Payment, Exam, Result, Salary]),
+    TypeOrmModule.forFeature([
+      User,
+      Student,
+      Teacher,
+      Attendance,
+      Fee,
+      Alert,
+      AcademicActivity,
+      Payment,
+      Exam,
+      Result,
+      Salary,
+    ]),
   ],
   providers: [SeedService],
 })

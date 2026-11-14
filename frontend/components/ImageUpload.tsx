@@ -3,7 +3,10 @@
 import { useRef, useState } from "react";
 import { apiClient } from "@/lib/api";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace("/api", "") || "http://localhost:3001";
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001")
+  .trim()
+  .replace(/\/api\/?$/, "")
+  .replace(/\/+$/, "");
 
 type Props = {
   value: string;

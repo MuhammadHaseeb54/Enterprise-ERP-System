@@ -1,8 +1,20 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable } from "@nestjs/common";
 
 @Injectable()
 export class AppService {
-  getHello(): string {
-    return 'Hello World!';
+  getHello() {
+    return {
+      status: "ok",
+      service: "Enterprise ERP API",
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  getHealth() {
+    return {
+      status: "ok",
+      uptime: process.uptime(),
+      timestamp: new Date().toISOString(),
+    };
   }
 }

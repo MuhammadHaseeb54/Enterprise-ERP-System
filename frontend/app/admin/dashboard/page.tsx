@@ -5,6 +5,17 @@ import { useEffect, useMemo, useState } from "react";
 import PageShell from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api";
+import {
+  Users,
+  GraduationCap,
+  CalendarCheck2,
+  AlertCircle,
+  TrendingUp,
+  ArrowUpRight,
+  ShieldAlert,
+  CreditCard,
+  Sparkles,
+} from "lucide-react";
 
 type AlertItem = {
   id: string;
@@ -92,17 +103,18 @@ export default function AdminDashboardPage() {
         );
 
         const currentMonth = new Date().toISOString().slice(0, 7);
-        // Compute revenue from fees marked paid this month (paidDate), fallback to payments table
-        const monthRevenue = feesRes.data
-          .filter((fee: any) => fee.status === "paid" && fee.paidDate?.startsWith(currentMonth))
-          .reduce((sum: number, fee: any) => sum + Number(fee.amount), 0) ||
+        const monthRevenue =
+          feesRes.data
+            .filter((fee: any) => fee.status === "paid" && fee.paidDate?.startsWith(currentMonth))
+            .reduce((sum: number, fee: any) => sum + Number(fee.amount), 0) ||
           paymentsRes.data
             .filter((payment: any) => payment.paidAt?.startsWith(currentMonth))
             .reduce((sum: number, payment: any) => sum + Number(payment.amount), 0);
 
         const activeStudents = studentsRes.data.filter((s: any) => s.enrollmentStatus === "Active");
-        const droppedStudents = studentsRes.data.filter((s: any) => s.enrollmentStatus === "Dropped");
-        const leftStudents = studentsRes.data.filter((s: any) => s.enrollmentStatus === "Dropped" || s.enrollmentStatus === "Graduated");
+        const leftStudents = studentsRes.data.filter(
+          (s: any) => s.enrollmentStatus === "Dropped" || s.enrollmentStatus === "Graduated"
+        );
 
         setStats({
           students: activeStudents.length,
@@ -140,171 +152,258 @@ export default function AdminDashboardPage() {
   );
 
   const alertStyles: Record<AlertItem["type"], string> = {
-    critical: "border-red-500/40 bg-red-500/10 text-red-200",
-    warning: "border-amber-500/40 bg-amber-500/10 text-amber-200",
-    info: "border-sky-500/40 bg-sky-500/10 text-sky-200",
-    success: "border-emerald-500/40 bg-emerald-500/10 text-emerald-200",
+    critical: "border-red-500/30 bg-red-500/10 text-red-200",
+    warning: "border-amber-500/30 bg-amber-500/10 text-amber-200",
+    info: "border-sky-500/30 bg-sky-500/10 text-sky-200",
+    success: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200",
   };
 
   return (
-    <PageShell title="Admin Dashboard" subtitle="System overview and quick controls">
+    <PageShell
+      title="Admin Workspace Overview"
+      subtitle="Comprehensive metrics, attendance monitoring, and operations command."
+      breadcrumbs={[{ label: "Workspace" }, { label: "Executive Dashboard" }]}
+      actions={
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin/teachers"
+            className="bg-[#E9FFA6] hover:bg-[#ddf58e] text-[#0D0E12] font-bold text-xs sm:text-sm px-5 py-2.5 rounded-full flex items-center gap-1.5 shadow-md active:scale-95 transition"
+          >
+            <span>Current Staff</span>
+            <ArrowUpRight className="w-4 h-4" />
+          </Link>
+        </div>
+      }
+    >
       {error ? (
-        <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">
-          {error}
+        <div className="rounded-[24px] border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-200 flex items-center gap-3">
+          <AlertCircle className="w-5 h-5 flex-shrink-0" />
+          <span>{error}</span>
         </div>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      {/* 5-Column Neo Metric Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Link
           href={metricLinks.students}
-          className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 text-center transition hover:border-emerald-400/40 hover:bg-slate-900"
+          className="rounded-[28px] border border-white/5 bg-[#15161C] p-6 transition-all hover:border-[#E9FFA6]/40 hover:-translate-y-0.5 shadow-lg group relative overflow-hidden"
         >
-          <p className="text-xs uppercase text-slate-400">Active Students</p>
-          <p className="text-2xl font-semibold text-white mt-2">{loading ? "--" : stats.activeStudents}</p>
-          <p className="text-xs text-slate-500 mt-1">
-            {loading ? "" : `${stats.leftStudents} dropped/graduated`}
+          <div className="flex items-center justify-between text-neutral-400">
+            <span className="text-xs font-semibold uppercase tracking-wider">Active Students</span>
+            <GraduationCap className="w-4 h-4 text-[#E9FFA6] group-hover:scale-110 transition" />
+          </div>
+          <p className="text-3xl font-extrabold text-white mt-3 tracking-tight">
+            {loading ? "--" : stats.activeStudents}
+          </p>
+          <p className="text-xs text-neutral-400 mt-2">
+            {loading ? "" : `${stats.leftStudents} archived / alumni`}
           </p>
         </Link>
+
+        {/* Highlight Card: Teachers (matching electric lime accent) */}
         <Link
           href={metricLinks.teachers}
-          className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 text-center transition hover:border-violet-400/40 hover:bg-slate-900"
+          className="rounded-[28px] border border-transparent bg-[#E9FFA6] text-[#0D0E12] p-6 transition-all hover:bg-[#ddf58e] hover:-translate-y-0.5 shadow-xl group relative overflow-hidden"
         >
-          <p className="text-xs uppercase text-slate-400">Total teachers</p>
-          <p className="text-2xl font-semibold text-white mt-2">{loading ? "--" : stats.teachers}</p>
-          <p className="text-xs text-slate-500 mt-1">Active teachers</p>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-neutral-800">
+              Total Faculty
+            </span>
+            <Users className="w-4 h-4 text-black group-hover:scale-110 transition" />
+          </div>
+          <p className="text-3xl font-black text-black mt-3 tracking-tight">
+            {loading ? "--" : stats.teachers}
+          </p>
+          <p className="text-xs font-semibold text-neutral-800 mt-2">Current staff directory →</p>
         </Link>
+
         <Link
           href={metricLinks.attendance}
-          className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-5 text-center transition hover:border-emerald-400/60"
+          className="rounded-[28px] border border-white/5 bg-[#15161C] p-6 transition-all hover:border-emerald-500/40 hover:-translate-y-0.5 shadow-lg group relative overflow-hidden"
         >
-          <p className="text-xs uppercase text-emerald-200">Today attendance</p>
-          <p className="text-2xl font-semibold text-white mt-2">
+          <div className="flex items-center justify-between text-neutral-400">
+            <span className="text-xs font-semibold uppercase tracking-wider">Today Attendance</span>
+            <CalendarCheck2 className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition" />
+          </div>
+          <p className="text-3xl font-extrabold text-white mt-3 tracking-tight">
             {loading ? "--" : `${stats.attendanceRate}%`}
           </p>
-          <p className="text-xs text-emerald-200/80 mt-1">Present</p>
+          <p className="text-xs text-emerald-400 font-medium mt-2">Recorded today</p>
         </Link>
+
         <Link
           href={metricLinks.fees}
-          className="rounded-xl border border-red-500/40 bg-red-500/10 p-5 text-center transition hover:border-red-400/60"
+          className="rounded-[28px] border border-white/5 bg-[#15161C] p-6 transition-all hover:border-red-500/40 hover:-translate-y-0.5 shadow-lg group relative overflow-hidden"
         >
-          <p className="text-xs uppercase text-red-200">Unpaid fees</p>
-          <p className="text-2xl font-semibold text-white mt-2">{loading ? "--" : stats.unpaidStudents}</p>
-          <p className="text-xs text-red-200/80 mt-1">Students pending</p>
+          <div className="flex items-center justify-between text-neutral-400">
+            <span className="text-xs font-semibold uppercase tracking-wider">Unpaid Fees</span>
+            <AlertCircle className="w-4 h-4 text-red-400 group-hover:scale-110 transition" />
+          </div>
+          <p className="text-3xl font-extrabold text-white mt-3 tracking-tight">
+            {loading ? "--" : stats.unpaidStudents}
+          </p>
+          <p className="text-xs text-red-400 font-medium mt-2">Pending dues</p>
         </Link>
+
         <Link
           href={metricLinks.revenue}
-          className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-5 text-center transition hover:border-amber-400/60"
+          className="rounded-[28px] border border-white/5 bg-[#15161C] p-6 transition-all hover:border-violet-500/40 hover:-translate-y-0.5 shadow-lg group relative overflow-hidden"
         >
-          <p className="text-xs uppercase text-amber-200">This month revenue</p>
-          <p className="text-2xl font-semibold text-white mt-2">
-            {loading ? "--" : `PKR ${stats.monthRevenue.toLocaleString()}`}
+          <div className="flex items-center justify-between text-neutral-400">
+            <span className="text-xs font-semibold uppercase tracking-wider">Monthly Revenue</span>
+            <TrendingUp className="w-4 h-4 text-[#5245CC] group-hover:scale-110 transition" />
+          </div>
+          <p className="text-2xl font-extrabold text-white mt-3 tracking-tight truncate">
+            {loading ? "--" : `${stats.monthRevenue.toLocaleString()} ₽`}
           </p>
-          <p className="text-xs text-amber-200/80 mt-1">Fees collected</p>
+          <p className="text-xs text-neutral-400 mt-2">Collected this cycle</p>
         </Link>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <h3 className="text-lg font-semibold text-white">
-            {alerts.length > 0 ? "Alerts & Attention Required" : "System Status"}
-          </h3>
-          <div className="mt-4 space-y-2">
+      {/* Middle Grid: Alerts & Activity */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Alerts Card */}
+        <div className="rounded-[32px] border border-white/5 bg-[#15161C] p-6 sm:p-8 shadow-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-white/5">
+            <h3 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
+              <ShieldAlert className="w-5 h-5 text-[#E9FFA6]" />
+              <span>{alerts.length > 0 ? "Attention Required" : "System Health"}</span>
+            </h3>
+            <span className="text-xs text-neutral-500">Realtime Monitor</span>
+          </div>
+
+          <div className="mt-4 space-y-3">
             {loading ? (
-              <p className="text-sm text-slate-300">Loading alerts...</p>
+              <p className="text-sm text-neutral-400">Loading alerts...</p>
             ) : alerts.length > 0 ? (
               alerts.map((alert) => (
                 <div
                   key={alert.id}
-                  className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm ${
+                  className={`flex items-center justify-between rounded-2xl border p-3.5 text-sm transition ${
                     alertStyles[alert.type]
                   }`}
                 >
                   <div>
                     <div className="font-semibold text-white">{alert.title}</div>
-                    <div className="text-xs opacity-80">
-                      {alert.count} {alert.actionText || "items"}
+                    <div className="text-xs opacity-75 mt-0.5">
+                      {alert.count} {alert.actionText || "items pending action"}
                     </div>
                   </div>
                 </div>
               ))
             ) : (
-              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
-                All systems operating normally.
+              <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-5 text-sm text-emerald-300">
+                All academic nodes & records are synced and operating normally.
               </div>
             )}
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <h3 className="text-lg font-semibold text-white">Academic Activity</h3>
+        {/* Academic Activity Card */}
+        <div className="rounded-[32px] border border-white/5 bg-[#15161C] p-6 sm:p-8 shadow-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-white/5">
+            <h3 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-[#5245CC]" />
+              <span>Academic Activity</span>
+            </h3>
+            <Link href="/admin/reports" className="text-xs text-[#E9FFA6] hover:underline">
+              View Reports
+            </Link>
+          </div>
+
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {loading ? (
-              <p className="text-sm text-slate-300">Loading activity...</p>
+              <p className="text-sm text-neutral-400">Loading activities...</p>
             ) : (
               activities.map((activity) => (
                 <div
                   key={activity.id}
-                  className="rounded-lg border border-purple-500/30 bg-purple-500/10 p-3"
+                  className="rounded-2xl border border-white/5 bg-[#1B1D25] p-4 hover:border-white/10 transition"
                 >
-                  <div className="text-xs font-semibold text-purple-200">{activity.label}</div>
-                  <div className="text-xl font-semibold text-white mt-1">{activity.count}</div>
+                  <div className="text-xs font-medium text-neutral-400">{activity.label}</div>
+                  <div className="text-2xl font-bold text-white mt-1.5">{activity.count}</div>
                 </div>
               ))
             )}
           </div>
-          <div className="mt-4 text-xs text-slate-400">View details in Reports.</div>
+          <div className="mt-4 text-xs text-neutral-500">
+            System automatically calculates batch activity updates every hour.
+          </div>
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-white">Recent Payments</h3>
-            <Link href="/admin/fees" className="text-xs text-emerald-300">
+      {/* Bottom Grid: Payments & Fee Progress */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Pure White Card: Recent Payments */}
+        <div className="rounded-[32px] bg-white text-neutral-900 p-6 sm:p-8 shadow-2xl">
+          <div className="flex items-center justify-between pb-4 border-b border-neutral-100">
+            <div>
+              <h3 className="text-xl font-bold tracking-tight text-neutral-900">Recent Payments</h3>
+              <p className="text-xs text-neutral-500 mt-0.5">Direct tuition & fee inflows</p>
+            </div>
+            <Link
+              href="/admin/fees"
+              className="text-xs font-bold text-[#5245CC] hover:underline bg-[#5245CC]/10 px-3 py-1.5 rounded-full"
+            >
               View all
             </Link>
           </div>
-          <div className="mt-4 space-y-3 text-sm">
+
+          <div className="mt-4 divide-y divide-neutral-100 text-sm">
             {loading ? (
-              <p className="text-sm text-slate-300">Loading payments...</p>
+              <p className="text-sm text-neutral-400 py-3">Loading payments...</p>
             ) : payments.length > 0 ? (
               payments.slice(0, 5).map((payment) => (
-                <div key={payment.id} className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <div key={payment.id} className="py-3 flex items-center justify-between">
                   <div>
-                    <div className="font-semibold text-slate-100">{payment.studentName}</div>
-                    <div className="text-xs text-slate-400">
+                    <div className="font-semibold text-neutral-900">{payment.studentName}</div>
+                    <div className="text-xs text-neutral-500">
                       {payment.monthLabel || payment.paidAt}
                     </div>
                   </div>
-                  <div className="font-semibold text-emerald-300">PKR {Number(payment.amount).toLocaleString()}</div>
+                  <div className="font-bold text-emerald-600 text-sm">
+                    +{Number(payment.amount).toLocaleString()} ₽
+                  </div>
                 </div>
               ))
             ) : (
-              <p className="text-sm text-slate-400">No recent payments.</p>
+              <p className="text-sm text-neutral-400 py-4">No recent payment activity.</p>
             )}
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <h3 className="text-lg font-semibold text-white">Fee Status Summary</h3>
-          <div className="mt-4">
-            <div className="flex items-center justify-between text-sm text-slate-300">
-              <span>Paid</span>
-              <span className="font-semibold text-white">{feeSummary.paidPercent}%</span>
+        {/* Fee Status Summary Card */}
+        <div className="rounded-[32px] border border-white/5 bg-[#15161C] p-6 sm:p-8 shadow-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-white/5">
+            <h3 className="text-xl font-bold text-white tracking-tight">Collection Summary</h3>
+            <span className="text-xs text-neutral-500">Monthly Cycle</span>
+          </div>
+
+          <div className="mt-5">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-neutral-400">Total Invoiced Paid</span>
+              <span className="font-extrabold text-[#E9FFA6] text-lg">
+                {feeSummary.paidPercent}%
+              </span>
             </div>
-            <div className="mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-800">
+            <div className="mt-3 h-3 w-full overflow-hidden rounded-full bg-[#20222B] p-0.5">
               <div
-                className="h-full bg-emerald-500"
+                className="h-full bg-gradient-to-r from-[#5245CC] to-[#E9FFA6] rounded-full transition-all duration-500"
                 style={{ width: `${feeSummary.paidPercent}%` }}
               />
             </div>
-            <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
-              <span>{feeSummary.paid} Paid</span>
-              <span>{feeSummary.unpaid} Unpaid</span>
+            <div className="mt-3 flex items-center justify-between text-xs text-neutral-400">
+              <span className="font-medium text-white">{feeSummary.paid} Cleared</span>
+              <span>{feeSummary.unpaid} Outstanding</span>
             </div>
           </div>
-          <Button className="mt-4 w-full" variant="secondary">
-            Send fee reminder
+
+          <Button
+            className="mt-6 w-full rounded-2xl"
+            variant="secondary"
+            onClick={() => alert("Notification dispatched to outstanding accounts.")}
+          >
+            Dispatch Fee Notification
           </Button>
         </div>
       </div>

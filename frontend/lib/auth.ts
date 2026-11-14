@@ -41,7 +41,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const msg = err?.response?.data?.message;
       let errorStr = typeof msg === "string" ? msg : (typeof msg === "object" ? JSON.stringify(msg) : "Login failed");
       if (!err?.response) {
-        errorStr = "Backend server is not running or unreachable at http://localhost:3001. Please start the backend.";
+        errorStr = "Backend server is unreachable. Please verify your internet connection or check that the backend service is running.";
       }
       set({ error: errorStr, isLoading: false });
     }
