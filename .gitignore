@@ -1,0 +1,76 @@
+# Dependencies
+node_modules/
+*.pnp
+.pnp.js
+
+# Production/Build
+dist/
+build/
+.next/
+out/
+.turbo/
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE/Editor
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.iml
+.eclipse/
+
+# IDE extensions config (but keep VSCode extensions recommendations)
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# NestJS specific
+dist/
+.env
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Testing
+coverage/
+.nyc_output/
+.jest_output/
+test-results/
+
+# Prisma/TypeORM
+.prisma/
+prisma/migrations/
+*.db
+*.sqlite
+*.sqlite3
+typeorm.log
+
+# Uploads and runtime files
+uploads/
+temp/
+tmp/
+cache/
+.cache/
+
+# NestJS CLI
+.nestjs/
+
+# Stray files
+*.swp
+*.swo
+.env.*.local
