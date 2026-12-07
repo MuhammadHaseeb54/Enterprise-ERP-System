@@ -47,3 +47,6 @@ uploads/*
 temp/
 tmp/
 .cache/
+
+.vercel
+.env*

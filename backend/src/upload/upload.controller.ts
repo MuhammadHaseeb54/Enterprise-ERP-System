@@ -9,12 +9,25 @@ import {
 import { FileInterceptor } from "@nestjs/platform-express";
 import { diskStorage } from "multer";
 import { extname, join } from "path";
+import { mkdirSync } from "fs";
+import { tmpdir } from "os";
 import { JwtGuard } from "../auth/jwt.guard";
 import { RoleGuard } from "../auth/role.guard";
 import { Roles } from "../auth/roles.decorator";
 
+const uploadDir = process.env.VERCEL
+  ? join(tmpdir(), "uploads")
+  : join(process.cwd(), "uploads");
+
 const storage = diskStorage({
-  destination: join(process.cwd(), "uploads"),
+  destination: (_req, _file, cb) => {
+    try {
+      mkdirSync(uploadDir, { recursive: true });
+      cb(null, uploadDir);
+    } catch (err) {
+      cb(err as Error, uploadDir);
+    }
+  },
   filename: (_req, file, cb) => {
     const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
     cb(null, `${unique}${extname(file.originalname)}`);
