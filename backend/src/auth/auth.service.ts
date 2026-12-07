@@ -28,38 +28,84 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    const existing = await this.userRepo.findOne({ where: { email: dto.email } });
+    const normalizedEmail = dto.email.trim().toLowerCase();
+    const existing = await this.userRepo.findOne({ where: { email: normalizedEmail } });
     if (existing) {
       throw new BadRequestException("Email already registered");
     }
 
+    if (dto.role !== "teacher" && dto.role !== "student") {
+      throw new BadRequestException("Registration is only available for teacher or student accounts");
+    }
+
     const hashed = await this.hashPassword(dto.password);
-    const { token, tokenHash, expiresAt } = this.generateToken();
+    const today = new Date().toISOString().slice(0, 10);
 
     const user = this.userRepo.create({
-      email: dto.email,
+      email: normalizedEmail,
       password: hashed,
-      name: dto.name,
+      name: dto.name.trim(),
       role: dto.role,
-      isEmailVerified: false,
-      emailVerificationToken: tokenHash,
-      emailVerificationTokenExpires: expiresAt,
+      isEmailVerified: true,
+      emailVerificationToken: null,
+      emailVerificationTokenExpires: null,
     });
 
     const saved = await this.userRepo.save(user);
 
-    const frontendUrl = this.config.get<string>("FRONTEND_URL") || "http://localhost:3000";
-    const verificationLink = `${frontendUrl}/auth/verify-email?token=${token}`;
-    await this.emailService.sendVerificationEmail(saved.email, verificationLink);
+    if (dto.role === "student") {
+      const roll =
+        dto.rollNumber?.trim() || `STD-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`;
+      const student = this.studentRepo.create({
+        userId: saved.id,
+        fullName: saved.name,
+        rollNumber: roll,
+        batch: dto.batch?.trim() || `${new Date().getFullYear()}-A`,
+        classroom: dto.classroom?.trim() || null,
+        phone: dto.phone?.trim() || null,
+        admissionDate: today,
+        enrollmentDate: today,
+        enrollmentStatus: "Active",
+        monthlyFee: 0,
+      });
+      await this.studentRepo.save(student);
+    } else if (dto.role === "teacher") {
+      const teacher = this.teacherRepo.create({
+        userId: saved.id,
+        phone: dto.phone?.trim() || null,
+        subjects: dto.subjects?.trim() || null,
+        joiningDate: today,
+        monthlySalary: 0,
+        status: "Joined",
+      });
+      await this.teacherRepo.save(teacher);
+    }
 
-    return { id: saved.id, email: saved.email, role: saved.role, name: saved.name };
+    return {
+      id: saved.id,
+      email: saved.email,
+      role: saved.role,
+      name: saved.name,
+      message: `${dto.role === "teacher" ? "Teacher" : "Student"} registered successfully. You can now sign in.`,
+    };
   }
 
   async login(dto: LoginDto) {
-    const user = await this.validateUser(dto.email, dto.password);
+    const normalizedEmail = dto.email.trim().toLowerCase();
+    const user = await this.validateUser(normalizedEmail, dto.password);
 
-    // Only require email verification for admin registrations; students and teachers
-    // are created by admin and marked as verified automatically.
+    if (dto.role && user.role !== dto.role) {
+      const portalName =
+        user.role === "admin"
+          ? "Admin"
+          : user.role === "teacher"
+          ? "Teacher"
+          : "Student";
+      throw new UnauthorizedException(
+        `This account belongs to the ${portalName} portal. Please sign in through the ${portalName} Login.`
+      );
+    }
+
     if (!user.isEmailVerified && user.role === "admin") {
       throw new UnauthorizedException("Email is not verified");
     }
@@ -83,12 +129,12 @@ export class AuthService {
   async validateUser(email: string, password: string) {
     const user = await this.userRepo.findOne({ where: { email } });
     if (!user) {
-      throw new UnauthorizedException("Invalid credentials");
+      throw new UnauthorizedException("Account not registered or invalid credentials");
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      throw new UnauthorizedException("Invalid credentials");
+      throw new UnauthorizedException("Invalid email or password");
     }
 
     return user;
@@ -134,14 +180,9 @@ export class AuthService {
     return { message: "If the email exists, a reset link was sent." };
   }
 
-  /**
-   * Allows students/teachers to recover their account via personal email.
-   * Looks up the student or teacher by personalEmail, finds their linked User,
-   * and sends the password reset link to their personal email.
-   */
   async forgotPasswordByPersonalEmail(personalEmail: string) {
     let userId: string | null = null;
-    let recoveryEmail = personalEmail;
+    const recoveryEmail = personalEmail;
 
     const student = await this.studentRepo.findOne({ where: { personalEmail } });
     if (student) {

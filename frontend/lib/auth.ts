@@ -13,10 +13,15 @@ export type AuthUser = {
 type AuthState = {
   user: AuthUser | null;
   token: string | null;
-  isLoading: boolean;       // true only while the login() action is in-flight
-  isAuthChecking: boolean;  // true while loadUser() validates the stored token
+  isLoading: boolean;
+  isAuthChecking: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<void>;
+  clearError: () => void;
+  login: (
+    email: string,
+    password: string,
+    expectedRole?: "admin" | "teacher" | "student"
+  ) => Promise<boolean>;
   logout: () => void;
   loadUser: () => Promise<void>;
 };
@@ -25,25 +30,37 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: typeof window !== "undefined" ? localStorage.getItem("erp_token") : null,
   isLoading: false,
-  isAuthChecking: true,  // assume we need to verify until loadUser() resolves
+  isAuthChecking: true,
   error: null,
 
-  login: async (email, password) => {
+  clearError: () => set({ error: null }),
+
+  login: async (email, password, expectedRole) => {
     set({ isLoading: true, error: null });
     try {
-      const { accessToken, user } = await loginApi(email, password);
+      const { accessToken, user } = await loginApi(email, password, expectedRole);
       localStorage.setItem("erp_token", accessToken);
       apiClient.defaults.headers.common.Authorization = `Bearer ${accessToken}`;
       const activeUser = user ?? (await getProfile());
       localStorage.setItem("erp_user", JSON.stringify(activeUser));
-      set({ token: accessToken, user: activeUser, isLoading: false });
+      set({ token: accessToken, user: activeUser, isLoading: false, error: null });
+      return true;
     } catch (err: any) {
       const msg = err?.response?.data?.message;
-      let errorStr = typeof msg === "string" ? msg : (typeof msg === "object" ? JSON.stringify(msg) : "Login failed");
+      let errorStr =
+        typeof msg === "string"
+          ? msg
+          : Array.isArray(msg)
+          ? msg.join(", ")
+          : typeof msg === "object"
+          ? JSON.stringify(msg)
+          : "Login failed";
       if (!err?.response) {
-        errorStr = "Backend server is unreachable. Please verify your internet connection or check that the backend service is running.";
+        errorStr =
+          "Backend server is not running or unreachable. Please start the backend.";
       }
       set({ error: errorStr, isLoading: false });
+      return false;
     }
   },
 
@@ -51,7 +68,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.removeItem("erp_token");
     localStorage.removeItem("erp_user");
     delete apiClient.defaults.headers.common.Authorization;
-    set({ user: null, token: null });
+    set({ user: null, token: null, error: null });
   },
 
   loadUser: async () => {

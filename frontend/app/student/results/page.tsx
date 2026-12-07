@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import PageShell from "@/components/PageShell";
 import { apiClient } from "@/lib/api";
+import { Award, CheckCircle2, TrendingUp } from "lucide-react";
 
 type Result = {
   id: string;
@@ -22,13 +23,13 @@ type Result = {
   };
 };
 
-function getGradeColor(grade: string | null): string {
-  if (!grade) return "text-slate-400";
-  if (grade === "A+" || grade === "A") return "text-emerald-400";
-  if (grade === "B") return "text-blue-400";
-  if (grade === "C") return "text-yellow-400";
-  if (grade === "D") return "text-orange-400";
-  return "text-red-400";
+function getGradeBadge(grade: string | null): string {
+  if (!grade) return "bg-slate-100 text-slate-400";
+  if (grade === "A+" || grade === "A") return "bg-emerald-50 text-emerald-700 border border-emerald-200";
+  if (grade === "B") return "bg-blue-50 text-blue-700 border border-blue-200";
+  if (grade === "C") return "bg-amber-50 text-amber-700 border border-amber-200";
+  if (grade === "D") return "bg-orange-50 text-orange-700 border border-orange-200";
+  return "bg-rose-50 text-rose-700 border border-rose-200";
 }
 
 export default function StudentResultsPage() {
@@ -36,7 +37,8 @@ export default function StudentResultsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiClient.get("/results")
+    apiClient
+      .get("/results")
       .then(({ data }) => setResults(data.filter((r: Result) => r.status === "published")))
       .catch(console.error)
       .finally(() => setLoading(false));
@@ -50,70 +52,119 @@ export default function StudentResultsPage() {
   if (loading) {
     return (
       <PageShell title="My Results" subtitle="View your grades and exam performance.">
-        <div className="flex items-center justify-center h-64 text-slate-400">Loading...</div>
+        <div className="erp-card p-12 text-center text-slate-400 text-sm">Loading...</div>
       </PageShell>
     );
   }
 
   return (
-    <PageShell title="My Results" subtitle="View your grades and exam performance.">
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 text-center">
-          <div className="text-2xl font-bold text-white">{results.length}</div>
-          <div className="text-xs text-slate-400 mt-1">Total Exams</div>
+    <PageShell
+      title="My Results"
+      subtitle="View your published grades, percentages, and exam performance."
+      breadcrumbs={[{ label: "Student", href: "/student/dashboard" }, { label: "My Results" }]}
+    >
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="erp-card p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <Award className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-slate-500">Total Exams</div>
+            <div className="text-2xl font-extrabold text-[#0F2440]">{results.length}</div>
+          </div>
         </div>
-        <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-4 text-center">
-          <div className="text-2xl font-bold text-green-400">{passCount}</div>
-          <div className="text-xs text-green-300 mt-1">Passed</div>
+        <div className="erp-card p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-slate-500">Passed</div>
+            <div className="text-2xl font-extrabold text-emerald-700">{passCount}</div>
+          </div>
         </div>
-        <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 text-center">
-          <div className="text-2xl font-bold text-emerald-400">{avgScore !== null ? `${avgScore}%` : "—"}</div>
-          <div className="text-xs text-emerald-300 mt-1">Average Score</div>
+        <div className="erp-navy-card rounded-2xl p-5 flex items-center gap-4 shadow-md">
+          <div className="w-11 h-11 rounded-xl bg-white/15 text-emerald-300 flex items-center justify-center">
+            <TrendingUp className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-xs font-medium text-slate-300">Average Score</div>
+            <div className="text-2xl font-extrabold text-white">
+              {avgScore !== null ? `${avgScore}%` : "—"}
+            </div>
+          </div>
         </div>
       </div>
 
-      {results.length === 0 ? (
-        <div className="text-center py-16 text-slate-500 border border-slate-800 rounded-xl">
-          No results published yet.
+      {/* Results Table */}
+      <div className="erp-card overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100">
+          <h3 className="text-base font-bold text-[#0F2440]">Published Exam Results</h3>
         </div>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60">
-          <table className="min-w-full text-sm">
-            <thead className="text-left text-slate-400 bg-slate-800/60">
-              <tr>
-                <th className="p-3">Exam</th>
-                <th className="p-3">Subject</th>
-                <th className="p-3">Date</th>
-                <th className="p-3 text-center">Score</th>
-                <th className="p-3 text-center">%</th>
-                <th className="p-3 text-center">Grade</th>
-                <th className="p-3 text-center">Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              {results.map((r) => {
-                const pass = (r.percentage ?? 0) >= 40;
-                return (
-                  <tr key={r.id} className="border-t border-slate-800 hover:bg-slate-800/30">
-                    <td className="p-3 text-slate-100 font-medium">{r.exam?.title ?? "—"}</td>
-                    <td className="p-3 text-slate-400">{r.exam?.subject ?? "—"}</td>
-                    <td className="p-3 text-slate-400">{r.exam?.scheduledDate ?? "—"}</td>
-                    <td className="p-3 text-center text-emerald-400 font-bold">{r.score ?? "—"}/{r.totalMarks ?? r.exam?.totalMarks ?? "—"}</td>
-                    <td className="p-3 text-center text-violet-400 font-bold">{r.percentage != null ? `${r.percentage}%` : "—"}</td>
-                    <td className={`p-3 text-center font-bold text-lg ${getGradeColor(r.grade)}`}>{r.grade ?? "—"}</td>
-                    <td className="p-3 text-center">
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${pass ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
-                        {r.percentage != null ? (pass ? "✓ Pass" : "✗ Fail") : "—"}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+        {results.length === 0 ? (
+          <div className="text-center py-14 text-slate-400 text-sm">
+            No results published yet.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50/90 text-slate-500 uppercase text-[11px] font-semibold tracking-wider border-b border-slate-100">
+                <tr>
+                  <th className="py-3.5 px-5">Exam</th>
+                  <th className="py-3.5 px-4">Subject</th>
+                  <th className="py-3.5 px-4">Date</th>
+                  <th className="py-3.5 px-4 text-center">Score</th>
+                  <th className="py-3.5 px-4 text-center">%</th>
+                  <th className="py-3.5 px-4 text-center">Grade</th>
+                  <th className="py-3.5 px-5 text-center">Result</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {results.map((r) => {
+                  const pass = (r.percentage ?? 0) >= 40;
+                  return (
+                    <tr key={r.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3.5 px-5 font-semibold text-slate-900">
+                        {r.exam?.title ?? "—"}
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600">{r.exam?.subject ?? "—"}</td>
+                      <td className="py-3.5 px-4 text-slate-500 text-xs">
+                        {r.exam?.scheduledDate ?? "—"}
+                      </td>
+                      <td className="py-3.5 px-4 text-center font-bold text-[#0F2440]">
+                        {r.score ?? "—"}/{r.totalMarks ?? r.exam?.totalMarks ?? "—"}
+                      </td>
+                      <td className="py-3.5 px-4 text-center font-bold text-slate-700">
+                        {r.percentage != null ? `${r.percentage}%` : "—"}
+                      </td>
+                      <td className="py-3.5 px-4 text-center">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${getGradeBadge(
+                            r.grade
+                          )}`}
+                        >
+                          {r.grade ?? "—"}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-5 text-center">
+                        <span
+                          className={`text-xs px-2.5 py-0.5 rounded-full font-bold border ${
+                            pass
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : "bg-rose-50 text-rose-700 border-rose-200"
+                          }`}
+                        >
+                          {r.percentage != null ? (pass ? "✓ Pass" : "✗ Fail") : "—"}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </PageShell>
   );
 }

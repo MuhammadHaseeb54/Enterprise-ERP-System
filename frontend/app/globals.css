@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-space-grotesk);
+  --font-sans: var(--font-jakarta);
   --font-mono: var(--font-jetbrains-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-jakarta);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -45,51 +45,49 @@
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
 
-  --color-brand-lime: #E9FFA6;
-  --color-brand-lime-hover: #ddf58e;
-  --color-brand-violet: #5245CC;
-  --color-brand-violet-hover: #4338CA;
-  --color-brand-dark: #0D0E12;
-  --color-brand-sidebar: #101115;
+  --color-erp-navy: #0F2440;
+  --color-erp-navy-light: #19355C;
+  --color-erp-emerald: #0E9F6E;
+  --color-erp-emerald-dark: #057A55;
+  --color-erp-surface: #F3F6FA;
 }
 
 :root {
-  --font-space-grotesk: "Space Grotesk", system-ui, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-jetbrains-mono: "JetBrains Mono", ui-monospace, monospace;
-  --background: #0D0E12;
-  --foreground: #F4F5F8;
-  --card: #15161C;
-  --card-foreground: #F4F5F8;
-  --popover: #15161C;
-  --popover-foreground: #F4F5F8;
-  --primary: #E9FFA6;
-  --primary-foreground: #0D0E12;
-  --secondary: #1F212A;
-  --secondary-foreground: #F4F5F8;
-  --muted: #1A1C23;
-  --muted-foreground: #9496A1;
-  --accent: #5245CC;
-  --accent-foreground: #FFFFFF;
-  --destructive: #EF4444;
-  --border: #222530;
-  --input: #1C1E26;
-  --ring: #E9FFA6;
-  --chart-1: #E9FFA6;
-  --chart-2: #5245CC;
-  --chart-3: #38BDF8;
-  --chart-4: #F43F5E;
-  --chart-5: #EAB308;
-  --radius: 1rem;
-  --sidebar: #101115;
-  --sidebar-foreground: #E2E4E9;
-  --sidebar-primary: #5245CC;
+  --background: #F3F6FA;
+  --foreground: #0F172A;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+  --primary: #0E9F6E;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1F5F9;
+  --secondary-foreground: #1E293B;
+  --muted: #F8FAFC;
+  --muted-foreground: #64748B;
+  --accent: #ECFDF5;
+  --accent-foreground: #065F46;
+  --destructive: #E11D48;
+  --border: #E2E8F0;
+  --input: #CBD5E1;
+  --ring: #0E9F6E;
+  --chart-1: #0E9F6E;
+  --chart-2: #0F2440;
+  --chart-3: #3B82F6;
+  --chart-4: #F59E0B;
+  --chart-5: #F43F5E;
+  --radius: 0.75rem;
+  --sidebar: #0F2440;
+  --sidebar-foreground: #E2E8F0;
+  --sidebar-primary: #10B981;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #1C1D24;
+  --sidebar-accent: #183256;
   --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: #1E2028;
-  --sidebar-ring: #E9FFA6;
+  --sidebar-border: #1E3A5F;
+  --sidebar-ring: #10B981;
 }
 
 @layer base {
@@ -98,58 +96,326 @@
   }
   body {
     @apply bg-background text-foreground;
-    background-color: #0D0E12;
+    background-color: #F4F7FC;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.1) 0px, transparent 48%),
+      radial-gradient(at 100% 0%, rgba(56, 189, 248, 0.11) 0px, transparent 50%),
+      radial-gradient(at 80% 100%, rgba(139, 92, 246, 0.08) 0px, transparent 52%);
+    background-attachment: fixed;
+    color: #0F172A;
     min-height: 100vh;
   }
   html {
     @apply font-sans;
   }
+  table thead {
+    background-image: linear-gradient(90deg, rgba(241, 245, 252, 0.92) 0%, rgba(238, 248, 246, 0.85) 55%, rgba(243, 242, 255, 0.88) 100%);
+  }
+  table tbody tr:hover {
+    background-color: rgba(236, 253, 245, 0.35);
+  }
 }
 
-/* Ambient liquid mesh glow for top banner */
-.ambient-glow-header {
+/* ==================== Aesthetic Role Aurora Canvases ==================== */
+.erp-canvas-admin {
+  background-color: #F4F7FC;
+  background-image:
+    radial-gradient(at 8% 4%, rgba(16, 185, 129, 0.13) 0px, transparent 44%),
+    radial-gradient(at 92% 6%, rgba(56, 189, 248, 0.14) 0px, transparent 46%),
+    radial-gradient(at 85% 92%, rgba(139, 92, 246, 0.1) 0px, transparent 48%),
+    radial-gradient(at 15% 88%, rgba(45, 212, 191, 0.09) 0px, transparent 45%);
+  background-attachment: fixed;
+}
+
+.erp-canvas-teacher {
+  background-color: #F3F8F8;
+  background-image:
+    radial-gradient(at 10% 5%, rgba(20, 184, 166, 0.14) 0px, transparent 46%),
+    radial-gradient(at 92% 8%, rgba(251, 191, 36, 0.11) 0px, transparent 46%),
+    radial-gradient(at 82% 90%, rgba(56, 189, 248, 0.11) 0px, transparent 48%),
+    radial-gradient(at 12% 85%, rgba(16, 185, 129, 0.09) 0px, transparent 45%);
+  background-attachment: fixed;
+}
+
+.erp-canvas-student {
+  background-color: #F5F6FD;
+  background-image:
+    radial-gradient(at 8% 6%, rgba(99, 102, 241, 0.13) 0px, transparent 46%),
+    radial-gradient(at 92% 8%, rgba(244, 114, 182, 0.11) 0px, transparent 44%),
+    radial-gradient(at 82% 90%, rgba(45, 212, 191, 0.12) 0px, transparent 48%),
+    radial-gradient(at 15% 88%, rgba(56, 189, 248, 0.1) 0px, transparent 45%);
+  background-attachment: fixed;
+}
+
+.erp-canvas-auth {
+  background-color: #F2F6FD;
+  background-image:
+    radial-gradient(at 12% 10%, rgba(16, 185, 129, 0.18) 0px, transparent 46%),
+    radial-gradient(at 88% 12%, rgba(99, 102, 241, 0.16) 0px, transparent 48%),
+    radial-gradient(at 82% 88%, rgba(244, 114, 182, 0.13) 0px, transparent 46%),
+    radial-gradient(at 18% 88%, rgba(56, 189, 248, 0.15) 0px, transparent 48%);
+  background-attachment: fixed;
+}
+
+/* ==================== ERP Micro-Animations ==================== */
+@keyframes erpFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes erpFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes erpScaleIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes erpSlideLeft {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes erpFloatSlow {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-10px) scale(1.03);
+  }
+}
+
+@keyframes erpShimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+@keyframes erpBarGrow {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-erp-fade-up {
+  animation: erpFadeUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-erp-fade-in {
+  animation: erpFadeIn 0.24s ease-out both;
+}
+
+.animate-erp-scale-in {
+  animation: erpScaleIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-erp-slide-left {
+  animation: erpSlideLeft 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-erp-float {
+  animation: erpFloatSlow 7s ease-in-out infinite;
+}
+
+.animate-erp-bar {
+  transform-origin: left center;
+  animation: erpBarGrow 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.erp-delay-1 { animation-delay: 50ms; }
+.erp-delay-2 { animation-delay: 100ms; }
+.erp-delay-3 { animation-delay: 150ms; }
+.erp-delay-4 { animation-delay: 200ms; }
+.erp-delay-5 { animation-delay: 250ms; }
+.erp-delay-6 { animation-delay: 300ms; }
+
+/* Animated Skeleton Loader */
+.erp-skeleton {
+  background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
+  background-size: 800px 100%;
+  animation: erpShimmer 1.5s infinite linear;
+  border-radius: 0.75rem;
+}
+
+/* ERP Corporate Card Elevation & Frosted Aesthetic */
+.erp-card {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-radius: 1.125rem;
+  box-shadow:
+    0 1px 2px rgba(15, 36, 64, 0.04),
+    0 8px 24px -8px rgba(30, 58, 138, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 240ms ease,
+    border-color 240ms ease,
+    background-color 240ms ease;
+}
+
+.erp-card-interactive:hover {
+  transform: translateY(-3px);
+  border-color: rgba(16, 185, 129, 0.42);
+  box-shadow:
+    0 14px 32px -10px rgba(15, 36, 64, 0.12),
+    0 4px 12px -2px rgba(16, 185, 129, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Pastel Aesthetic Card Tints */
+.erp-tint-emerald {
+  background: linear-gradient(155deg, rgba(236, 253, 245, 0.94) 0%, rgba(255, 255, 255, 0.9) 62%);
+  border-color: rgba(16, 185, 129, 0.24);
+}
+.erp-tint-emerald:hover {
+  border-color: rgba(16, 185, 129, 0.48);
+  box-shadow: 0 14px 30px -10px rgba(16, 185, 129, 0.22);
+}
+
+.erp-tint-sky {
+  background: linear-gradient(155deg, rgba(240, 249, 255, 0.95) 0%, rgba(255, 255, 255, 0.9) 62%);
+  border-color: rgba(56, 189, 248, 0.26);
+}
+.erp-tint-sky:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+  box-shadow: 0 14px 30px -10px rgba(14, 165, 233, 0.2);
+}
+
+.erp-tint-violet {
+  background: linear-gradient(155deg, rgba(245, 243, 255, 0.95) 0%, rgba(255, 255, 255, 0.9) 62%);
+  border-color: rgba(139, 92, 246, 0.24);
+}
+.erp-tint-violet:hover {
+  border-color: rgba(139, 92, 246, 0.48);
+  box-shadow: 0 14px 30px -10px rgba(139, 92, 246, 0.2);
+}
+
+.erp-tint-amber {
+  background: linear-gradient(155deg, rgba(255, 251, 235, 0.96) 0%, rgba(255, 255, 255, 0.9) 62%);
+  border-color: rgba(245, 158, 11, 0.26);
+}
+.erp-tint-amber:hover {
+  border-color: rgba(245, 158, 11, 0.48);
+  box-shadow: 0 14px 30px -10px rgba(245, 158, 11, 0.2);
+}
+
+.erp-tint-rose {
+  background: linear-gradient(155deg, rgba(255, 241, 242, 0.95) 0%, rgba(255, 255, 255, 0.9) 62%);
+  border-color: rgba(244, 63, 94, 0.24);
+}
+.erp-tint-rose:hover {
+  border-color: rgba(244, 63, 94, 0.46);
+  box-shadow: 0 14px 30px -10px rgba(244, 63, 94, 0.2);
+}
+
+/* Navy Executive Banner with Dual Aurora Glow */
+.erp-navy-card {
   position: relative;
   overflow: hidden;
+  background: linear-gradient(135deg, #0B1D39 0%, #173466 48%, #0E5857 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  box-shadow: 0 12px 28px -10px rgba(15, 36, 64, 0.42);
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 240ms ease;
 }
 
-.ambient-glow-header::before {
+.erp-navy-card::before {
   content: "";
   position: absolute;
-  top: -120px;
-  right: -60px;
-  width: 550px;
-  height: 400px;
-  background: radial-gradient(circle, rgba(239, 68, 68, 0.35) 0%, rgba(244, 63, 94, 0.15) 40%, transparent 70%);
-  filter: blur(60px);
+  bottom: -45%;
+  left: -18%;
+  width: 210px;
+  height: 210px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.32) 0%, transparent 70%);
   pointer-events: none;
-  z-index: 0;
 }
 
-.ambient-glow-header::after {
+.erp-navy-card::after {
   content: "";
   position: absolute;
-  top: -140px;
-  right: 240px;
-  width: 600px;
-  height: 420px;
-  background: radial-gradient(circle, rgba(20, 184, 166, 0.35) 0%, rgba(56, 189, 248, 0.15) 45%, transparent 70%);
-  filter: blur(65px);
+  top: -40%;
+  right: -15%;
+  width: 230px;
+  height: 230px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.34) 0%, transparent 70%);
   pointer-events: none;
-  z-index: 0;
 }
 
-/* Custom scrollbars */
+.erp-navy-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 36px -10px rgba(15, 36, 64, 0.48), 0 4px 16px -4px rgba(16, 185, 129, 0.25);
+}
+
+/* Subtle Emerald-Teal Top Strip Accent */
+.erp-emerald-banner {
+  background: linear-gradient(135deg, #065F46 0%, #0E9F6E 52%, #0EA5E9 100%);
+  color: #FFFFFF;
+}
+
+/* Aesthetic Gradient Heading Accent */
+.erp-gradient-text {
+  background: linear-gradient(135deg, #0F2440 0%, #1D4ED8 55%, #0E9F6E 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-erp-fade-up,
+  .animate-erp-fade-in,
+  .animate-erp-scale-in,
+  .animate-erp-slide-left,
+  .animate-erp-float,
+  .animate-erp-bar,
+  .erp-skeleton {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Crisp Aesthetic Scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.42), rgba(99, 102, 241, 0.42));
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.68), rgba(99, 102, 241, 0.68));
 }

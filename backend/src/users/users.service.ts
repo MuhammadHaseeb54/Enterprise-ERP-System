@@ -1,7 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import * as bcrypt from "bcryptjs";
 import { User } from "./entities/user.entity";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
 
@@ -21,26 +20,18 @@ export class UsersService {
   async updateProfile(userId: string, dto: UpdateProfileDto) {
     const user = await this.getUserById(userId);
 
-    if (dto.email && dto.email !== user.email) {
-      const exists = await this.userRepo.findOne({ where: { email: dto.email } });
-      if (exists) {
-        throw new BadRequestException("Email already in use");
-      }
+    if (dto.email && dto.email.trim().toLowerCase() !== user.email.toLowerCase()) {
+      throw new ForbiddenException("Changing login email is disabled.");
     }
 
-    Object.assign(user, dto);
+    if (dto.name) {
+      user.name = dto.name.trim();
+    }
+
     return this.userRepo.save(user);
   }
 
-  async changePassword(userId: string, oldPassword: string, newPassword: string) {
-    const user = await this.getUserById(userId);
-    const isMatch = await bcrypt.compare(oldPassword, user.password);
-    if (!isMatch) {
-      throw new BadRequestException("Old password is incorrect");
-    }
-
-    user.password = await bcrypt.hash(newPassword, 10);
-    await this.userRepo.save(user);
-    return { message: "Password updated" };
+  async changePassword(_userId: string, _oldPassword: string, _newPassword: string) {
+    throw new ForbiddenException("Changing password is disabled.");
   }
 }

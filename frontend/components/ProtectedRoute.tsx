@@ -22,11 +22,13 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
   }, [loadUser]);
 
   useEffect(() => {
-    // Only act after the initial auth check is done
     if (isAuthChecking) return;
 
     if (!token) {
-      router.replace("/auth/login");
+      if (requiredRole === "teacher") router.replace("/auth/teacher/login");
+      else if (requiredRole === "student") router.replace("/auth/student/login");
+      else if (requiredRole === "admin") router.replace("/auth/admin/login");
+      else router.replace("/auth/login");
       return;
     }
 
@@ -35,11 +37,15 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
     }
   }, [isAuthChecking, token, user, requiredRole, router]);
 
-  // Show spinner while checking auth
   if (isAuthChecking || !token) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
-        <div className="animate-pulse text-sm tracking-wide">Loading...</div>
+      <div className="min-h-screen flex items-center justify-center bg-[#F3F6FA] text-slate-700">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
+          <span className="text-xs font-semibold tracking-wide text-slate-500">
+            Loading workspace...
+          </span>
+        </div>
       </div>
     );
   }

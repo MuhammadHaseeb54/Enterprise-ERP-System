@@ -41,8 +41,8 @@ export class TeachersService {
   async updateTeacherByUserId(userId: string, dto: UpdateTeacherDto) {
     const teacher = await this.teacherRepo.findOne({ where: { userId }, relations: ["user"] });
     if (!teacher) throw new NotFoundException("Teacher not found");
-    // Only allow safe fields for self-update
-    const allowed: (keyof UpdateTeacherDto)[] = ["phone", "address", "personalEmail", "image"];
+    // Only allow safe contact fields for self-update (no email or password changes)
+    const allowed: (keyof UpdateTeacherDto)[] = ["phone", "address", "image"];
     for (const key of allowed) {
       if (dto[key] !== undefined) {
         (teacher as any)[key] = dto[key];
@@ -52,13 +52,14 @@ export class TeachersService {
   }
 
   async createTeacher(dto: CreateTeacherDto) {
-    const existing = await this.userRepo.findOne({ where: { email: dto.academyEmail } });
+    const normalizedEmail = dto.academyEmail.trim().toLowerCase();
+    const existing = await this.userRepo.findOne({ where: { email: normalizedEmail } });
     if (existing) {
       throw new BadRequestException("Email already registered");
     }
 
     const user = this.userRepo.create({
-      email: dto.academyEmail,
+      email: normalizedEmail,
       name: dto.name,
       role: "teacher",
       password: await bcrypt.hash(dto.password || "admin", 10),
@@ -90,20 +91,8 @@ export class TeachersService {
   async updateTeacher(id: string, dto: UpdateTeacherDto) {
     const teacher = await this.getTeacherById(id);
     const user = await this.userRepo.findOne({ where: { id: teacher.userId } });
-    if (user) {
-      if (dto.name) {
-        user.name = dto.name;
-      }
-      if (dto.academyEmail && dto.academyEmail !== user.email) {
-        const existing = await this.userRepo.findOne({ where: { email: dto.academyEmail } });
-        if (existing && existing.id !== user.id) {
-          throw new BadRequestException("Email already registered");
-        }
-        user.email = dto.academyEmail;
-      }
-      if (dto.password) {
-        user.password = await bcrypt.hash(dto.password, 10);
-      }
+    if (user && dto.name) {
+      user.name = dto.name;
       await this.userRepo.save(user);
     }
 

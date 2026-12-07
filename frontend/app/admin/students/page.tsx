@@ -13,18 +13,17 @@ import {
   Edit3,
   Trash2,
   GraduationCap,
-  Sparkles,
-  Phone,
-  Mail,
   UserCheck,
-  Calendar,
-  Wallet,
+  UserX,
+  Award,
+  X,
 } from "lucide-react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace("/api", "") || "http://localhost:3001";
 
-function Avatar({ image, name, size = 10 }: { image?: string | null; name: string; size?: number }) {
+function Avatar({ image, name, size = "sm" }: { image?: string | null; name: string; size?: "sm" | "lg" }) {
   const src = image ? (image.startsWith("http") ? image : `${API_BASE}${image}`) : null;
+  const sz = size === "lg" ? "w-16 h-16 text-lg" : "w-9 h-9 text-xs";
   const initials = name
     .split(" ")
     .map((w) => w[0])
@@ -36,7 +35,7 @@ function Avatar({ image, name, size = 10 }: { image?: string | null; name: strin
       <img
         src={src}
         alt={name}
-        className="w-10 h-10 rounded-full object-cover ring-2 ring-white/10 flex-shrink-0"
+        className={`${sz} rounded-full object-cover border border-slate-200 flex-shrink-0`}
         onError={(e) => {
           (e.target as HTMLImageElement).style.display = "none";
         }}
@@ -44,8 +43,10 @@ function Avatar({ image, name, size = 10 }: { image?: string | null; name: strin
     );
   }
   return (
-    <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#5245CC] to-[#818cf8] text-white flex items-center justify-center flex-shrink-0 font-bold text-xs ring-2 ring-white/10 shadow-sm">
-      {initials || "ST"}
+    <div
+      className={`${sz} rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 shadow-xs flex items-center justify-center flex-shrink-0 text-white font-bold`}
+    >
+      {initials || "?"}
     </div>
   );
 }
@@ -87,12 +88,13 @@ type FeeRecord = {
 
 type SiblingOption = { id: string; fullName: string; rollNumber: string };
 
-const cls =
-  "px-3.5 py-2.5 rounded-xl bg-[#1C1E26] border border-white/10 text-white placeholder-neutral-500 text-sm w-full focus:outline-none focus:border-[#E9FFA6]";
+const inputCls =
+  "w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition";
 
 const INIT = {
   fullName: "",
   academyEmail: "",
+  password: "",
   personalEmail: "",
   rollNumber: "",
   batch: "",
@@ -131,9 +133,11 @@ export default function AdminStudentsPage() {
     search: "",
   });
 
+  // Dynamic sibling search
   const [sibSearch, setSibSearch] = useState("");
   const [sibResults, setSibResults] = useState<SiblingOption[]>([]);
   const [sibLoading, setSibLoading] = useState(false);
+  const sibTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadData = async () => {
     const [sRes, fRes] = await Promise.all([apiClient.get("/students"), apiClient.get("/fees")]);
@@ -171,6 +175,29 @@ export default function AdminStudentsPage() {
     [editingId]
   );
 
+  useEffect(() => {
+    if (sibTimer.current) clearTimeout(sibTimer.current);
+    sibTimer.current = setTimeout(() => {
+      searchSiblings(sibSearch);
+    }, 300);
+    return () => {
+      if (sibTimer.current) clearTimeout(sibTimer.current);
+    };
+  }, [sibSearch, searchSiblings]);
+
+  const active = useMemo(
+    () => students.filter((s) => s.enrollmentStatus === "Active"),
+    [students]
+  );
+  const dropped = useMemo(
+    () => students.filter((s) => s.enrollmentStatus === "Dropped"),
+    [students]
+  );
+  const graduated = useMemo(
+    () => students.filter((s) => s.enrollmentStatus === "Graduated"),
+    [students]
+  );
+
   const batches = useMemo(
     () => Array.from(new Set(students.map((s) => s.batch).filter(Boolean))),
     [students]
@@ -181,44 +208,73 @@ export default function AdminStudentsPage() {
   );
 
   const filteredList = useMemo(() => {
-    let list = [...students];
-    if (filter.search) {
-      const q = filter.search.toLowerCase();
-      list = list.filter(
-        (s) =>
-          s.fullName.toLowerCase().includes(q) ||
-          s.user?.email.toLowerCase().includes(q) ||
-          s.rollNumber.toLowerCase().includes(q)
-      );
-    }
-    if (filter.batch) list = list.filter((s) => s.batch === filter.batch);
-    if (filter.classroom) list = list.filter((s) => s.classroom === filter.classroom);
-    if (filter.status !== "all") {
-      list = list.filter((s) => s.enrollmentStatus.toLowerCase() === filter.status);
-    }
-    if (filter.sort === "newest") {
-      list.sort((a, b) => (b.admissionDate || "").localeCompare(a.admissionDate || ""));
-    } else if (filter.sort === "oldest") {
-      list.sort((a, b) => (a.admissionDate || "").localeCompare(b.admissionDate || ""));
-    } else if (filter.sort === "alpha") {
-      list.sort((a, b) => a.fullName.localeCompare(b.fullName));
-    }
-    return list;
-  }, [students, filter]);
+    const base =
+      filter.status === "active"
+        ? active
+        : filter.status === "dropped"
+        ? dropped
+        : filter.status === "graduated"
+        ? graduated
+        : students;
+    return base
+      .filter((s) => !filter.batch || s.batch === filter.batch)
+      .filter((s) => !filter.classroom || s.classroom === filter.classroom)
+      .filter((s) => {
+        if (!filter.search) return true;
+        const q = filter.search.toLowerCase();
+        return (
+          (s.fullName || "").toLowerCase().includes(q) ||
+          (s.user?.email || "").toLowerCase().includes(q) ||
+          (s.rollNumber || "").toLowerCase().includes(q) ||
+          (s.nationalId || "").toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        if (filter.sort === "newest")
+          return (b.admissionDate || "").localeCompare(a.admissionDate || "");
+        if (filter.sort === "oldest")
+          return (a.admissionDate || "").localeCompare(b.admissionDate || "");
+        return (a.fullName || "").localeCompare(b.fullName || "");
+      });
+  }, [active, dropped, graduated, filter, students]);
 
-  const pendingFees = (studentId: string) =>
-    fees.filter((f) => f.studentId === studentId && f.status !== "paid");
+  const toOpt = (v: unknown) => (typeof v === "string" ? v.trim() || undefined : v);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = {
-      ...form,
-      monthlyFee: form.monthlyFee === "" ? 0 : Number(form.monthlyFee),
-      dateOfBirth: form.dateOfBirth || null,
-      admissionDate: form.admissionDate || null,
-      enrollmentDate: form.enrollmentDate || null,
-      droppedDate: form.droppedDate || null,
-      graduationDate: form.graduationDate || null,
+    const fee = Number(form.monthlyFee);
+    if (fee < 0) {
+      alert("Monthly fee cannot be negative.");
+      return;
+    }
+    const payload: Record<string, unknown> = {
+      fullName: form.fullName.trim(),
+      ...(!editingId
+        ? {
+            academyEmail: form.academyEmail.trim().toLowerCase(),
+            password: form.password,
+          }
+        : {}),
+      personalEmail: toOpt(form.personalEmail),
+      rollNumber: form.rollNumber.trim(),
+      batch: form.batch.trim(),
+      classroom: toOpt(form.classroom),
+      admissionDate: toOpt(form.admissionDate),
+      enrollmentDate: toOpt(form.enrollmentDate),
+      enrollmentStatus: form.enrollmentStatus,
+      dateOfBirth: toOpt(form.dateOfBirth),
+      gender: toOpt(form.gender),
+      nationalId: toOpt(form.nationalId),
+      phone: toOpt(form.phone),
+      guardianName: toOpt(form.guardianName),
+      guardianPhone: toOpt(form.guardianPhone),
+      address: toOpt(form.address),
+      scholarship: toOpt(form.scholarship),
+      siblings: form.siblings.length ? form.siblings : undefined,
+      image: toOpt(form.image),
+      monthlyFee: fee,
+      droppedDate: toOpt(form.droppedDate),
+      graduationDate: toOpt(form.graduationDate),
     };
     try {
       if (editingId) {
@@ -226,12 +282,13 @@ export default function AdminStudentsPage() {
       } else {
         await apiClient.post("/students", payload);
       }
-      setFormOpen(false);
-      setEditingId(null);
       setForm({ ...INIT });
+      setEditingId(null);
+      setFormOpen(false);
       await loadData();
     } catch (err: any) {
-      alert(err?.response?.data?.message || "Failed to save student");
+      const msg = err?.response?.data?.message || "Failed to save.";
+      alert(Array.isArray(msg) ? msg.join("\n") : String(msg));
     }
   };
 
@@ -239,15 +296,16 @@ export default function AdminStudentsPage() {
     setDetailsView(null);
     setEditingId(s.id);
     setForm({
-      fullName: s.fullName,
+      fullName: s.fullName || s.user?.name || "",
       academyEmail: s.user?.email || "",
+      password: "",
       personalEmail: s.personalEmail || "",
       rollNumber: s.rollNumber,
       batch: s.batch,
       classroom: s.classroom || "",
       admissionDate: s.admissionDate || "",
       enrollmentDate: s.enrollmentDate || "",
-      enrollmentStatus: s.enrollmentStatus,
+      enrollmentStatus: s.enrollmentStatus || "Active",
       dateOfBirth: s.dateOfBirth || "",
       gender: s.gender || "",
       nationalId: s.nationalId || "",
@@ -258,307 +316,518 @@ export default function AdminStudentsPage() {
       scholarship: s.scholarship || "",
       siblings: s.siblings || [],
       image: s.image || "",
-      monthlyFee: s.monthlyFee,
+      monthlyFee: Number(s.monthlyFee || 0),
       droppedDate: s.droppedDate || "",
       graduationDate: s.graduationDate || "",
     });
+    setSibSearch("");
+    setSibResults([]);
     setFormOpen(true);
   };
 
   const handleDelete = async (id: string) => {
     await apiClient.delete(`/students/${id}`);
+    setDetailsView(null);
+    setEditingId(null);
     setDeleteConfirm(null);
     await loadData();
   };
 
   const toggleSibling = (id: string) => {
-    setForm((prev) => ({
-      ...prev,
-      siblings: prev.siblings.includes(id)
-        ? prev.siblings.filter((x) => x !== id)
-        : [...prev.siblings, id],
+    setForm((p) => ({
+      ...p,
+      siblings: p.siblings.includes(id) ? p.siblings.filter((x) => x !== id) : [...p.siblings, id],
     }));
   };
 
+  const pendingFees = (id: string) => fees.filter((f) => f.studentId === id && f.status !== "paid");
+
   return (
     <PageShell
-      title="Students & Recruitment Archive"
-      subtitle="Complete student registry, enrollment status, and billing tracking."
-      breadcrumbs={[{ label: "Employees" }, { label: "Recruitment" }, { label: "Student Roster" }]}
+      title="Students"
+      subtitle="Manage student records, enrollment status, siblings, and tuition fees."
+      breadcrumbs={[{ label: "Admin", href: "/admin/dashboard" }, { label: "Students" }]}
       actions={
-        <button
+        <Button
           onClick={() => {
             setForm({ ...INIT });
             setEditingId(null);
+            setSibSearch("");
+            setSibResults([]);
             setFormOpen(true);
           }}
-          className="bg-[#E9FFA6] hover:bg-[#ddf58e] text-[#0D0E12] font-bold text-xs sm:text-sm px-5 py-2.5 rounded-full flex items-center gap-1.5 shadow-sm active:scale-95 transition"
         >
-          <span>Add Student</span>
-          <Plus className="w-4 h-4 stroke-[3]" />
-        </button>
+          <Plus className="w-4 h-4" />
+          <span>Add New Student</span>
+        </Button>
       }
     >
-      {/* Search & Filter Bar */}
-      <div className="rounded-[28px] border border-white/5 bg-[#15161C] p-5 shadow-xl">
+      {/* KPI Stat Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="erp-card erp-card-interactive erp-tint-sky p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-500 text-white shadow-sm shadow-sky-500/30 flex items-center justify-center flex-shrink-0">
+            <GraduationCap className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-slate-600">Total Students</div>
+            <div className="text-2xl font-extrabold text-[#0F2440]">{students.length}</div>
+          </div>
+        </div>
+
+        <div className="erp-card erp-card-interactive erp-tint-emerald p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-sm shadow-emerald-500/30 flex items-center justify-center flex-shrink-0">
+            <UserCheck className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-slate-600">Active</div>
+            <div className="text-2xl font-extrabold text-emerald-700">{active.length}</div>
+          </div>
+        </div>
+
+        <div className="erp-card erp-card-interactive erp-tint-violet p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-sm shadow-indigo-500/30 flex items-center justify-center flex-shrink-0">
+            <Award className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-slate-600">Graduated</div>
+            <div className="text-2xl font-extrabold text-indigo-700">{graduated.length}</div>
+          </div>
+        </div>
+
+        <div className="erp-card erp-card-interactive erp-tint-rose p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-500 to-pink-500 text-white shadow-sm shadow-rose-500/30 flex items-center justify-center flex-shrink-0">
+            <UserX className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-slate-600">Dropped</div>
+            <div className="text-2xl font-extrabold text-rose-700">{dropped.length}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Filters Card */}
+      <div className="erp-card p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="relative">
-            <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
-              className={`${cls} pl-9`}
-              placeholder="Search name, email, roll..."
+              className={`${inputCls} pl-9`}
+              placeholder="Search name, email, ID..."
               value={filter.search}
               onChange={(e) => setFilter({ ...filter, search: e.target.value })}
             />
           </div>
-
           <select
-            className={cls}
+            className={inputCls}
             value={filter.batch}
             onChange={(e) => setFilter({ ...filter, batch: e.target.value })}
           >
-            <option value="">All Batches</option>
+            <option value="">All batches</option>
             {batches.map((b) => (
               <option key={b} value={b}>
-                Batch {b}
+                {b}
               </option>
             ))}
           </select>
-
           <select
-            className={cls}
+            className={inputCls}
             value={filter.classroom}
             onChange={(e) => setFilter({ ...filter, classroom: e.target.value })}
           >
-            <option value="">All Classrooms</option>
+            <option value="">All classrooms</option>
             {classrooms.map((r) => (
               <option key={r} value={r}>
                 Class {r}
               </option>
             ))}
           </select>
-
           <select
-            className={cls}
+            className={inputCls}
             value={filter.status}
             onChange={(e) => setFilter({ ...filter, status: e.target.value })}
           >
-            <option value="all">All Statuses</option>
+            <option value="all">All statuses</option>
             <option value="active">Active</option>
             <option value="dropped">Dropped</option>
             <option value="graduated">Graduated</option>
           </select>
-
           <select
-            className={cls}
+            className={inputCls}
             value={filter.sort}
             onChange={(e) => setFilter({ ...filter, sort: e.target.value })}
           >
             <option value="newest">Sort: Newest</option>
             <option value="oldest">Sort: Oldest</option>
-            <option value="alpha">Sort: A-Z</option>
+            <option value="alpha">Sort: A–Z</option>
           </select>
         </div>
       </div>
 
-      {/* Pure White Card: Student Roster Table (Matching reference aesthetic) */}
-      <div className="rounded-[32px] bg-white text-neutral-900 p-6 sm:p-8 shadow-2xl">
-        <div className="flex items-center justify-between pb-5 border-b border-neutral-100">
+      {/* Students Directory Table */}
+      <div className="erp-card overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h3 className="text-xl font-bold tracking-tight text-neutral-900">Enrolled Students</h3>
-            <p className="text-xs text-neutral-500 mt-0.5">
-              Showing {filteredList.length} of {students.length} total students
+            <h3 className="text-base font-bold text-[#0F2440]">Student Directory</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Showing {filteredList.length} of {students.length} students
             </p>
           </div>
         </div>
 
-        <div className="overflow-x-auto pt-2">
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="text-neutral-400 text-xs font-semibold border-b border-neutral-100">
-                <th className="py-3.5 font-normal">Student</th>
-                <th className="py-3.5 font-normal">Academy Email</th>
-                <th className="py-3.5 font-normal">Batch / Class</th>
-                <th className="py-3.5 font-normal">Status</th>
-                <th className="py-3.5 font-normal">Monthly Fee</th>
-                <th className="py-3.5 font-normal">Pending</th>
-                <th className="py-3.5 font-normal text-right">Actions</th>
+            <thead className="bg-slate-50/90 text-slate-500 uppercase text-[11px] font-semibold tracking-wider border-b border-slate-100">
+              <tr>
+                <th className="py-3.5 px-5">Student</th>
+                <th className="py-3.5 px-4">Email</th>
+                <th className="py-3.5 px-4">Batch / Class</th>
+                <th className="py-3.5 px-4">Status</th>
+                <th className="py-3.5 px-4">Fee/mo</th>
+                <th className="py-3.5 px-4">Pending</th>
+                <th className="py-3.5 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
-              {filteredList.map((s) => {
-                const pend = pendingFees(s.id).length;
-                return (
-                  <tr key={s.id} className="hover:bg-neutral-50 transition-colors">
-                    <td className="py-4">
-                      <div className="flex items-center gap-3">
-                        <Avatar image={s.image} name={s.fullName || "?"} size={10} />
-                        <div>
-                          <div className="font-semibold text-neutral-900">{s.fullName}</div>
-                          <div className="text-xs text-neutral-500 font-mono">
-                            Roll: {s.rollNumber}
+            <tbody className="divide-y divide-slate-100">
+              {filteredList.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-slate-400 text-sm">
+                    No students match your current filter.
+                  </td>
+                </tr>
+              ) : (
+                filteredList.map((s) => {
+                  const pend = pendingFees(s.id).length;
+                  return (
+                    <tr key={s.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3.5 px-5">
+                        <div className="flex items-center gap-3">
+                          <Avatar image={s.image} name={s.fullName || "?"} />
+                          <div>
+                            <div className="font-semibold text-slate-900">{s.fullName}</div>
+                            <div className="text-xs text-slate-400 font-mono">
+                              Roll: {s.rollNumber}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="py-4 text-neutral-600 text-xs font-medium">{s.user?.email}</td>
-                    <td className="py-4 text-neutral-800 font-medium">
-                      {s.batch} {s.classroom ? `• Class ${s.classroom}` : ""}
-                    </td>
-                    <td className="py-4">
-                      <span
-                        className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
-                          s.enrollmentStatus === "Active"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : s.enrollmentStatus === "Dropped"
-                            ? "bg-red-100 text-red-800"
-                            : "bg-blue-100 text-blue-800"
-                        }`}
-                      >
-                        {s.enrollmentStatus}
-                      </span>
-                    </td>
-                    <td className="py-4 font-bold text-neutral-900">
-                      {Number(s.monthlyFee || 0).toLocaleString()} ₽
-                    </td>
-                    <td className="py-4">
-                      {pend > 0 ? (
-                        <span className="bg-red-100 text-red-700 text-xs font-bold px-2.5 py-0.5 rounded-full">
-                          {pend} dues
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600 text-xs">{s.user?.email}</td>
+                      <td className="py-3.5 px-4">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                            {s.batch}
+                          </span>
+                          {s.classroom && (
+                            <span className="text-slate-400">Class {s.classroom}</span>
+                          )}
                         </span>
-                      ) : (
-                        <span className="text-emerald-600 font-bold text-xs">✓ Cleared</span>
-                      )}
-                    </td>
-                    <td className="py-4 text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          onClick={() => setDetailsView(s)}
-                          title="View details"
-                          className="p-1.5 rounded-lg text-neutral-500 hover:text-black hover:bg-neutral-100 transition"
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`text-xs px-2.5 py-1 rounded-full font-semibold border ${
+                            s.enrollmentStatus === "Active"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : s.enrollmentStatus === "Dropped"
+                              ? "bg-rose-50 text-rose-700 border-rose-200"
+                              : "bg-blue-50 text-blue-700 border-blue-200"
+                          }`}
                         >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleEdit(s)}
-                          title="Edit student"
-                          className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => setDeleteConfirm(s.id)}
-                          title="Delete student"
-                          className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+                          {s.enrollmentStatus}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 font-semibold text-slate-900">
+                        Rs. {Number(s.monthlyFee || 0).toLocaleString()}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        {pend > 0 ? (
+                          <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
+                            {pend} pending
+                          </span>
+                        ) : (
+                          <span className="text-emerald-600 font-bold text-xs">✓ Clear</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-5 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            onClick={() => setDetailsView(s)}
+                            title="View details"
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#0F2440] hover:bg-slate-100 transition cursor-pointer"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleEdit(s)}
+                            title="Edit student"
+                            className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition cursor-pointer"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setDeleteConfirm(s.id)}
+                            title="Delete student"
+                            className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Add / Edit Student Modal */}
+      {/* Add/Edit Student Modal (All Original Fields Preserved) */}
       <Modal
         isOpen={formOpen}
         onClose={() => {
           setFormOpen(false);
           setEditingId(null);
         }}
-        title={editingId ? "Edit Student Details" : "Register New Student"}
+        title={editingId ? "Edit Student" : "Add New Student"}
       >
-        <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2 text-sm">
+        <form onSubmit={handleSubmit} className="grid gap-3.5 md:grid-cols-2">
           <div>
-            <label className="text-xs font-semibold text-neutral-300 block mb-1">Full Name *</label>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">Full Name *</label>
             <input
-              className={cls}
+              className={inputCls}
               placeholder="Full name"
               value={form.fullName}
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
               required
             />
           </div>
-
           <div>
-            <label className="text-xs font-semibold text-neutral-300 block mb-1">Academy Email *</label>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">
+              Academy Email (login) *{editingId ? " (Locked)" : ""}
+            </label>
             <input
-              className={cls}
-              placeholder="student@school.edu"
+              type="email"
+              className={`${inputCls} ${editingId ? "opacity-60 cursor-not-allowed bg-slate-100" : ""}`}
+              placeholder="Academy email (login)"
               value={form.academyEmail}
               onChange={(e) => setForm({ ...form, academyEmail: e.target.value })}
+              disabled={!!editingId}
               required
             />
           </div>
-
+          {!editingId && (
+            <div>
+              <label className="text-xs font-semibold text-slate-600 block mb-1">
+                Login Password (min 6 chars) *
+              </label>
+              <input
+                type="password"
+                minLength={6}
+                className={inputCls}
+                placeholder="Set specific login password"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                required
+              />
+            </div>
+          )}
           <div>
-            <label className="text-xs font-semibold text-neutral-300 block mb-1">Roll Number *</label>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">
+              Personal Email
+            </label>
             <input
-              className={cls}
-              placeholder="e.g. ROLL-2024-001"
+              className={inputCls}
+              placeholder="Personal email"
+              value={form.personalEmail}
+              onChange={(e) => setForm({ ...form, personalEmail: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">National ID</label>
+            <input
+              className={inputCls}
+              placeholder="National ID"
+              value={form.nationalId}
+              onChange={(e) => setForm({ ...form, nationalId: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">Phone</label>
+            <input
+              className={inputCls}
+              placeholder="Phone"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">Guardian Name</label>
+            <input
+              className={inputCls}
+              placeholder="Guardian name"
+              value={form.guardianName}
+              onChange={(e) => setForm({ ...form, guardianName: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">
+              Guardian Phone
+            </label>
+            <input
+              className={inputCls}
+              placeholder="Guardian phone"
+              value={form.guardianPhone}
+              onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">Address</label>
+            <input
+              className={inputCls}
+              placeholder="Address"
+              value={form.address}
+              onChange={(e) => setForm({ ...form, address: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">Roll Number *</label>
+            <input
+              className={inputCls}
+              placeholder="Roll number"
               value={form.rollNumber}
               onChange={(e) => setForm({ ...form, rollNumber: e.target.value })}
               required
             />
           </div>
-
           <div>
-            <label className="text-xs font-semibold text-neutral-300 block mb-1">Batch *</label>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">Batch *</label>
             <input
-              className={cls}
-              placeholder="e.g. 2024-A"
+              className={inputCls}
+              placeholder="Batch"
               value={form.batch}
               onChange={(e) => setForm({ ...form, batch: e.target.value })}
               required
             />
           </div>
-
           <div>
-            <label className="text-xs font-semibold text-neutral-300 block mb-1">Classroom</label>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">Classroom</label>
             <input
-              className={cls}
-              placeholder="e.g. Room 101"
+              className={inputCls}
+              placeholder="Classroom"
               value={form.classroom}
               onChange={(e) => setForm({ ...form, classroom: e.target.value })}
             />
           </div>
-
           <div>
-            <label className="text-xs font-semibold text-neutral-300 block mb-1">Monthly Tuition (₽)</label>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">Date of Birth</label>
             <input
-              className={cls}
-              type="number"
-              min="0"
-              placeholder="5000"
-              value={form.monthlyFee}
-              onChange={(e) => setForm({ ...form, monthlyFee: e.target.value })}
+              className={inputCls}
+              type="date"
+              value={form.dateOfBirth}
+              onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })}
             />
           </div>
-
           <div>
-            <label className="text-xs font-semibold text-neutral-300 block mb-1">Enrollment Status</label>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">
+              Admission Date
+            </label>
+            <input
+              className={inputCls}
+              type="date"
+              value={form.admissionDate}
+              onChange={(e) => setForm({ ...form, admissionDate: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">
+              Enrollment Date
+            </label>
+            <input
+              className={inputCls}
+              type="date"
+              value={form.enrollmentDate}
+              onChange={(e) => setForm({ ...form, enrollmentDate: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">Gender</label>
             <select
-              className={cls}
-              value={form.enrollmentStatus}
-              onChange={(e) => setForm({ ...form, enrollmentStatus: e.target.value as any })}
+              className={inputCls}
+              value={form.gender}
+              onChange={(e) => setForm({ ...form, gender: e.target.value })}
             >
-              <option value="Active">Active</option>
-              <option value="Dropped">Dropped</option>
-              <option value="Graduated">Graduated</option>
+              <option value="">Select gender</option>
+              <option>Male</option>
+              <option>Female</option>
+              <option>Other</option>
             </select>
           </div>
-
           <div>
-            <label className="text-xs font-semibold text-neutral-300 block mb-1">Phone Number</label>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">Status</label>
+            <select
+              className={inputCls}
+              value={form.enrollmentStatus}
+              onChange={(e) => setForm({ ...form, enrollmentStatus: e.target.value })}
+            >
+              <option>Active</option>
+              <option>Dropped</option>
+              <option>Graduated</option>
+            </select>
+          </div>
+          {form.enrollmentStatus === "Dropped" && (
+            <div>
+              <label className="text-xs font-semibold text-slate-600 block mb-1">
+                Dropped Date
+              </label>
+              <input
+                className={inputCls}
+                type="date"
+                value={form.droppedDate}
+                onChange={(e) => setForm({ ...form, droppedDate: e.target.value })}
+              />
+            </div>
+          )}
+          {form.enrollmentStatus === "Graduated" && (
+            <div>
+              <label className="text-xs font-semibold text-slate-600 block mb-1">
+                Graduation Date
+              </label>
+              <input
+                className={inputCls}
+                type="date"
+                value={form.graduationDate}
+                onChange={(e) => setForm({ ...form, graduationDate: e.target.value })}
+              />
+            </div>
+          )}
+          <div>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">
+              Scholarship / Discount
+            </label>
             <input
-              className={cls}
-              placeholder="+7 ..."
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              className={inputCls}
+              placeholder="Scholarship / discount"
+              value={form.scholarship}
+              onChange={(e) => setForm({ ...form, scholarship: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-slate-600 block mb-1">
+              Monthly Fee (Rs.)
+            </label>
+            <input
+              className={inputCls}
+              type="number"
+              min="0"
+              step="1"
+              placeholder="e.g. 4000"
+              value={form.monthlyFee === 0 ? "" : form.monthlyFee}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setForm({
+                  ...form,
+                  monthlyFee: raw === "" ? "" : Math.max(0, parseInt(raw, 10) || 0),
+                });
+              }}
             />
           </div>
 
@@ -566,7 +835,66 @@ export default function AdminStudentsPage() {
             <ImageUpload value={form.image} onChange={(url) => setForm({ ...form, image: url })} />
           </div>
 
-          <div className="md:col-span-2 flex justify-end gap-3 pt-4 border-t border-white/10">
+          {/* Dynamic Sibling Search */}
+          <div className="md:col-span-2">
+            <label className="text-xs font-semibold text-slate-600 block mb-1">
+              Siblings (search by name)
+            </label>
+            <input
+              className={inputCls}
+              placeholder="Type a name to search..."
+              value={sibSearch}
+              onChange={(e) => setSibSearch(e.target.value)}
+            />
+            {sibLoading && <p className="text-xs text-slate-400 mt-1">Searching...</p>}
+            {sibResults.length > 0 && (
+              <div className="mt-1.5 border border-slate-200 rounded-xl bg-white max-h-36 overflow-y-auto shadow-sm">
+                {sibResults.map((s) => (
+                  <label
+                    key={s.id}
+                    className={`flex items-center gap-2 px-3 py-2 text-xs cursor-pointer hover:bg-slate-50 ${
+                      form.siblings.includes(s.id)
+                        ? "bg-emerald-50 text-emerald-800 font-semibold"
+                        : "text-slate-700"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={form.siblings.includes(s.id)}
+                      onChange={() => toggleSibling(s.id)}
+                      className="accent-emerald-600"
+                    />
+                    <span>{s.fullName}</span>
+                    <span className="text-slate-400">({s.rollNumber})</span>
+                  </label>
+                ))}
+              </div>
+            )}
+            {form.siblings.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {form.siblings.map((id) => {
+                  const s = students.find((x) => x.id === id);
+                  return s ? (
+                    <span
+                      key={id}
+                      className="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 font-medium"
+                    >
+                      {s.fullName}
+                      <button
+                        type="button"
+                        className="text-rose-500 hover:text-rose-700"
+                        onClick={() => toggleSibling(id)}
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ) : null;
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="md:col-span-2 flex gap-2.5 justify-end pt-4 border-t border-slate-100 mt-2">
             <Button
               type="button"
               variant="secondary"
@@ -577,72 +905,103 @@ export default function AdminStudentsPage() {
             >
               Cancel
             </Button>
-            <Button type="submit" variant="lime">
-              {editingId ? "Update Student" : "Save Student"}
-            </Button>
+            <Button type="submit">{editingId ? "Update Student" : "Save Student"}</Button>
           </div>
         </form>
       </Modal>
 
-      {/* View Details Modal */}
+      {/* View Details Modal (Full Details + Fee Summary) */}
       <Modal
         isOpen={!!detailsView}
         onClose={() => setDetailsView(null)}
         title={detailsView?.fullName || "Student Details"}
       >
         {detailsView && (
-          <div className="space-y-6">
-            <div className="flex items-center gap-4 pb-4 border-b border-white/10">
-              <Avatar image={detailsView.image} name={detailsView.fullName} size={14} />
+          <div className="space-y-5">
+            <div className="flex items-center gap-4 pb-4 border-b border-slate-100">
+              <Avatar image={detailsView.image} name={detailsView.fullName} size="lg" />
               <div>
-                <h4 className="text-xl font-bold text-white">{detailsView.fullName}</h4>
-                <p className="text-xs text-neutral-400">{detailsView.user?.email}</p>
-                <div className="mt-2 inline-flex items-center gap-2">
-                  <span className="text-xs bg-[#E9FFA6] text-[#0D0E12] font-bold px-2.5 py-0.5 rounded-full">
+                <div className="text-lg font-bold text-[#0F2440]">{detailsView.fullName}</div>
+                <div className="text-xs text-slate-500">{detailsView.user?.email}</div>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <span
+                    className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${
+                      detailsView.enrollmentStatus === "Active"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : detailsView.enrollmentStatus === "Dropped"
+                        ? "bg-rose-50 text-rose-700 border-rose-200"
+                        : "bg-blue-50 text-blue-700 border-blue-200"
+                    }`}
+                  >
                     {detailsView.enrollmentStatus}
                   </span>
-                  <span className="text-xs text-neutral-400">Roll: {detailsView.rollNumber}</span>
+                  <span className="text-xs text-slate-500 font-mono">
+                    Roll: {detailsView.rollNumber}
+                  </span>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 text-sm text-neutral-300">
-              <div>
-                <span className="text-neutral-500 block text-xs">Batch & Class</span>
-                <span className="font-semibold text-white">
-                  {detailsView.batch} {detailsView.classroom ? `(Room ${detailsView.classroom})` : ""}
-                </span>
-              </div>
-              <div>
-                <span className="text-neutral-500 block text-xs">Monthly Tuition</span>
-                <span className="font-semibold text-white">
-                  {Number(detailsView.monthlyFee || 0).toLocaleString()} ₽
-                </span>
-              </div>
-              <div>
-                <span className="text-neutral-500 block text-xs">Phone</span>
-                <span>{detailsView.phone || "—"}</span>
-              </div>
-              <div>
-                <span className="text-neutral-500 block text-xs">Guardian Name</span>
-                <span>{detailsView.guardianName || "—"}</span>
-              </div>
+            <div className="grid gap-3 sm:grid-cols-2 text-sm">
+              {[
+                ["Batch", detailsView.batch],
+                ["Classroom", detailsView.classroom || "—"],
+                ["Monthly Fee", `Rs. ${Number(detailsView.monthlyFee || 0).toLocaleString()}`],
+                ["Phone", detailsView.phone || "—"],
+                ["Personal Email", detailsView.personalEmail || "—"],
+                ["Guardian", detailsView.guardianName || "—"],
+                ["Guardian Phone", detailsView.guardianPhone || "—"],
+                ["Date of Birth", detailsView.dateOfBirth || "—"],
+                ["Gender", detailsView.gender || "—"],
+                ["National ID", detailsView.nationalId || "—"],
+                ["Admission Date", detailsView.admissionDate || "—"],
+                ["Address", detailsView.address || "—"],
+              ].map(([label, val]) => (
+                <div key={label} className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                  <span className="text-[11px] font-semibold text-slate-400 uppercase block">
+                    {label}
+                  </span>
+                  <span className="text-slate-800 font-semibold text-sm">{val}</span>
+                </div>
+              ))}
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+            {/* Fee Summary */}
+            {(() => {
+              const sf = fees.filter((f) => f.studentId === detailsView.id);
+              const due = sf.reduce((s, f) => s + Number(f.amount), 0);
+              const paid = sf
+                .filter((f) => f.status === "paid")
+                .reduce((s, f) => s + Number(f.amount), 0);
+              return (
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                    <div className="font-extrabold text-[#0F2440] text-sm">
+                      Rs. {due.toLocaleString()}
+                    </div>
+                    <div className="text-xs text-slate-500">Total Due</div>
+                  </div>
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
+                    <div className="font-extrabold text-emerald-700 text-sm">
+                      Rs. {paid.toLocaleString()}
+                    </div>
+                    <div className="text-xs text-emerald-600">Paid</div>
+                  </div>
+                  <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-center">
+                    <div className="font-extrabold text-rose-700 text-sm">
+                      Rs. {(due - paid).toLocaleString()}
+                    </div>
+                    <div className="text-xs text-rose-600">Remaining</div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
               <Button variant="secondary" onClick={() => setDetailsView(null)}>
                 Close
               </Button>
-              <Button
-                variant="lime"
-                onClick={() => {
-                  const s = detailsView;
-                  setDetailsView(null);
-                  handleEdit(s);
-                }}
-              >
-                Edit Student
-              </Button>
+              <Button onClick={() => handleEdit(detailsView)}>Edit Student</Button>
             </div>
           </div>
         )}
@@ -652,23 +1011,21 @@ export default function AdminStudentsPage() {
       <Modal
         isOpen={!!deleteConfirm}
         onClose={() => setDeleteConfirm(null)}
-        title="Confirm Student Deletion"
+        title="Confirm Deletion"
       >
-        <div className="text-neutral-300 space-y-4">
-          <p>
-            Are you sure you want to remove this student record? This cannot be undone.
-          </p>
-          <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
-            <Button variant="secondary" onClick={() => setDeleteConfirm(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => deleteConfirm && handleDelete(deleteConfirm)}
-            >
-              Yes, Delete
-            </Button>
-          </div>
+        <p className="text-sm text-slate-600">
+          Are you sure you want to delete this student record? This action cannot be undone.
+        </p>
+        <div className="mt-6 flex justify-end gap-2.5">
+          <Button variant="secondary" onClick={() => setDeleteConfirm(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={() => deleteConfirm && handleDelete(deleteConfirm)}
+          >
+            Yes, Delete
+          </Button>
         </div>
       </Modal>
     </PageShell>

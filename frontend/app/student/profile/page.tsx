@@ -4,149 +4,197 @@ import { useEffect, useState } from "react";
 import PageShell from "@/components/PageShell";
 import { apiClient } from "@/lib/api";
 import ImageUpload from "@/components/ImageUpload";
+import { Button } from "@/components/ui/button";
+import { GraduationCap, UserCircle, Edit3, Lock } from "lucide-react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace("/api", "") || "http://localhost:3001";
-const F = "px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-slate-100 text-sm w-full";
+const inputCls =
+  "w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition";
 
 export default function StudentProfilePage() {
   const [profile, setProfile] = useState<any>(null);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [pwMode, setPwMode] = useState(false);
-  const [form, setForm] = useState({ phone: "", address: "", personalEmail: "", image: "" });
-  const [pwForm, setPwForm] = useState({ oldPassword: "", newPassword: "", confirm: "" });
-  const [pwError, setPwError] = useState("");
+  const [form, setForm] = useState({ phone: "", address: "", image: "" });
 
   useEffect(() => {
     apiClient.get("/students/me").then(({ data }) => {
       setProfile(data);
-      setForm({ phone: data.phone || "", address: data.address || "", personalEmail: data.personalEmail || "", image: data.image || "" });
+      setForm({
+        phone: data.phone || "",
+        address: data.address || "",
+        image: data.image || "",
+      });
     });
   }, []);
 
   async function save() {
     setSaving(true);
     try {
-      await apiClient.put("/students/me", { phone: form.phone || undefined, address: form.address || undefined, personalEmail: form.personalEmail || undefined, image: form.image || undefined });
+      await apiClient.put("/students/me", {
+        phone: form.phone || undefined,
+        address: form.address || undefined,
+        image: form.image || undefined,
+      });
       const { data } = await apiClient.get("/students/me");
       setProfile(data);
       setEditing(false);
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      console.error(e);
+    }
     setSaving(false);
   }
 
-  async function savePassword() {
-    if (pwForm.newPassword !== pwForm.confirm) { setPwError("Passwords do not match."); return; }
-    if (pwForm.newPassword.length < 6) { setPwError("Min 6 characters."); return; }
-    setPwError(""); setSaving(true);
-    try {
-      await apiClient.post("/users/change-password", { oldPassword: pwForm.oldPassword, newPassword: pwForm.newPassword });
-      setPwMode(false); setPwForm({ oldPassword: "", newPassword: "", confirm: "" });
-    } catch (e: any) { setPwError(e?.response?.data?.message || "Failed to change password."); }
-    setSaving(false);
+  if (!profile) {
+    return (
+      <PageShell title="My Profile" subtitle="View your academic record and contact details.">
+        <div className="erp-card p-12 text-center text-slate-400 text-sm">Loading...</div>
+      </PageShell>
+    );
   }
 
-  if (!profile) return <PageShell title="Profile" subtitle=""><div className="flex items-center justify-center h-64 text-slate-400">Loading...</div></PageShell>;
+  const imgSrc = profile.image
+    ? profile.image.startsWith("http")
+      ? profile.image
+      : `${API_BASE}${profile.image}`
+    : null;
 
-  const imgSrc = profile.image ? (profile.image.startsWith("http") ? profile.image : `${API_BASE}${profile.image}`) : null;
+  const studentName = profile.fullName || profile.user?.name || "Student";
 
   return (
-    <PageShell title="My Profile" subtitle="View and update your personal information.">
-      {/* Header */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6">
-        <div className="flex items-center gap-5">
-          <div className="w-20 h-20 rounded-full border-2 border-slate-700 bg-slate-800 overflow-hidden flex items-center justify-center flex-shrink-0">
-            {imgSrc ? <img src={imgSrc} alt="" className="w-full h-full object-cover" /> : <span className="text-4xl">👤</span>}
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-white">{profile.fullName || profile.user?.name}</h2>
-            <p className="text-slate-400 text-sm">{profile.user?.email}</p>
-            <p className="text-slate-500 text-xs mt-1">Roll: {profile.rollNumber} • Batch: {profile.batch} • {profile.enrollmentStatus}</p>
-          </div>
-          <div className="ml-auto flex gap-2">
-            {!editing && <button onClick={() => setEditing(true)} className="px-4 py-2 rounded-lg bg-emerald-500 text-slate-950 font-semibold text-sm hover:bg-emerald-400">Edit Profile</button>}
+    <PageShell
+      title="My Profile"
+      subtitle="View your academic record and update your contact details."
+      breadcrumbs={[{ label: "Student", href: "/student/dashboard" }, { label: "Profile" }]}
+      actions={
+        !editing ? (
+          <Button onClick={() => setEditing(true)}>
+            <Edit3 className="w-4 h-4" />
+            <span>Edit Contact Info</span>
+          </Button>
+        ) : undefined
+      }
+    >
+      {/* Navy Profile Header Card */}
+      <div className="erp-navy-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center gap-5 shadow-md">
+        <div className="w-20 h-20 rounded-2xl border-2 border-white/25 bg-white/10 overflow-hidden flex items-center justify-center flex-shrink-0 relative z-10">
+          {imgSrc ? (
+            <img src={imgSrc} alt="" className="w-full h-full object-cover" />
+          ) : (
+            <span className="text-2xl font-extrabold text-white">
+              {studentName.slice(0, 2).toUpperCase()}
+            </span>
+          )}
+        </div>
+        <div className="relative z-10">
+          <h2 className="text-xl font-extrabold text-white">{studentName}</h2>
+          <p className="text-slate-300 text-sm flex items-center gap-1.5">
+            <span>{profile.user?.email}</span>
+            <Lock className="w-3.5 h-3.5 text-emerald-300" />
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 font-semibold">
+              {profile.enrollmentStatus}
+            </span>
+            <span className="text-slate-300 font-mono">
+              Roll: {profile.rollNumber} • Batch: {profile.batch}
+            </span>
           </div>
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {/* Personal Info (read-only) */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <h3 className="text-sm font-semibold text-slate-300 mb-4">📋 Academic Information</h3>
-          <div className="space-y-3 text-sm">
+      <div className="grid gap-6 md:grid-cols-2">
+        {/* Academic Information (Read-only) */}
+        <div className="erp-card p-6">
+          <div className="flex items-center gap-2 pb-3 border-b border-slate-100 mb-4">
+            <GraduationCap className="w-4 h-4 text-emerald-600" />
+            <h3 className="text-sm font-bold text-[#0F2440]">Academic Information</h3>
+          </div>
+          <div className="divide-y divide-slate-100 text-sm">
             {[
-              ["Student ID", profile.id?.slice(0,8) + "..."],
-              ["Academy Email", profile.user?.email],
-              ["Roll Number", profile.rollNumber],
-              ["Batch", profile.batch],
+              ["Student ID", profile.id ? profile.id.slice(0, 8) + "..." : "—"],
+              ["Login Email (Locked)", profile.user?.email || "—"],
+              ["Roll Number", profile.rollNumber || "—"],
+              ["Batch", profile.batch || "—"],
               ["Classroom", profile.classroom || "—"],
               ["Admission Date", profile.admissionDate || "—"],
-              ["Status", profile.enrollmentStatus],
-              ["Monthly Fee", `Rs. ${Number(profile.monthlyFee||0).toLocaleString()}`],
+              ["Status", profile.enrollmentStatus || "—"],
+              ["Monthly Fee", `Rs. ${Number(profile.monthlyFee || 0).toLocaleString()}`],
             ].map(([label, value]) => (
-              <div key={label} className="flex justify-between border-b border-slate-800 pb-2">
-                <span className="text-slate-400">{label}</span>
-                <span className="text-slate-200 font-medium">{value}</span>
+              <div key={label} className="flex justify-between py-2.5 gap-4">
+                <span className="text-slate-500">{label}</span>
+                <span className="text-slate-900 font-semibold text-right">{value}</span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Editable Fields */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <h3 className="text-sm font-semibold text-slate-300 mb-4">✏️ Personal Information</h3>
+        {/* Personal Contact Information (No Email / Password Change) */}
+        <div className="erp-card p-6">
+          <div className="flex items-center gap-2 pb-3 border-b border-slate-100 mb-4">
+            <UserCircle className="w-4 h-4 text-blue-600" />
+            <h3 className="text-sm font-bold text-[#0F2440]">Personal Information</h3>
+          </div>
           {editing ? (
-            <div className="space-y-3">
-              <ImageUpload value={form.image} onChange={url => setForm({ ...form, image: url })} />
-              <div><label className="text-xs text-slate-400 block mb-1">Phone</label><input className={F} value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
-              <div><label className="text-xs text-slate-400 block mb-1">Address</label><input className={F} value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} /></div>
-              <div><label className="text-xs text-slate-400 block mb-1">Personal Email</label><input className={F} type="email" value={form.personalEmail} onChange={e => setForm({ ...form, personalEmail: e.target.value })} /></div>
-              <div className="flex gap-2 pt-2">
-                <button onClick={save} disabled={saving} className="flex-1 py-2 rounded-lg bg-emerald-500 text-slate-950 font-semibold text-sm hover:bg-emerald-400 disabled:opacity-50">{saving ? "Saving..." : "Save Changes"}</button>
-                <button onClick={() => { setEditing(false); setForm({ phone: profile.phone||"", address: profile.address||"", personalEmail: profile.personalEmail||"", image: profile.image||"" }); }} className="flex-1 py-2 rounded-lg bg-slate-800 text-slate-200 text-sm hover:bg-slate-700">Cancel</button>
+            <div className="space-y-3.5">
+              <ImageUpload
+                value={form.image}
+                onChange={(url) => setForm({ ...form, image: url })}
+              />
+              <div>
+                <label className="text-xs font-semibold text-slate-600 block mb-1">Phone</label>
+                <input
+                  className={inputCls}
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-600 block mb-1">Address</label>
+                <input
+                  className={inputCls}
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                />
+              </div>
+              <div className="flex gap-2.5 pt-2">
+                <Button onClick={save} disabled={saving} className="flex-1">
+                  {saving ? "Saving..." : "Save Changes"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={() => {
+                    setEditing(false);
+                    setForm({
+                      phone: profile.phone || "",
+                      address: profile.address || "",
+                      image: profile.image || "",
+                    });
+                  }}
+                >
+                  Cancel
+                </Button>
               </div>
             </div>
           ) : (
-            <div className="space-y-3 text-sm">
+            <div className="divide-y divide-slate-100 text-sm">
               {[
                 ["Phone", profile.phone || "—"],
                 ["Address", profile.address || "—"],
-                ["Personal Email", profile.personalEmail || "—"],
                 ["Guardian", profile.guardianName || "—"],
                 ["Guardian Phone", profile.guardianPhone || "—"],
                 ["Date of Birth", profile.dateOfBirth || "—"],
                 ["Gender", profile.gender || "—"],
               ].map(([label, value]) => (
-                <div key={label} className="flex justify-between border-b border-slate-800 pb-2">
-                  <span className="text-slate-400">{label}</span>
-                  <span className="text-slate-200">{value}</span>
+                <div key={label} className="flex justify-between py-2.5 gap-4">
+                  <span className="text-slate-500">{label}</span>
+                  <span className="text-slate-900 font-semibold text-right">{value}</span>
                 </div>
               ))}
             </div>
           )}
         </div>
-      </div>
-
-      {/* Change Password */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-slate-300">🔐 Security</h3>
-          {!pwMode && <button onClick={() => setPwMode(true)} className="text-xs text-emerald-400 hover:text-emerald-300">Change Password</button>}
-        </div>
-        {pwMode ? (
-          <div className="grid md:grid-cols-3 gap-3">
-            <div><label className="text-xs text-slate-400 block mb-1">Current Password</label><input className={F} type="password" value={pwForm.oldPassword} onChange={e => setPwForm({ ...pwForm, oldPassword: e.target.value })} /></div>
-            <div><label className="text-xs text-slate-400 block mb-1">New Password</label><input className={F} type="password" value={pwForm.newPassword} onChange={e => setPwForm({ ...pwForm, newPassword: e.target.value })} /></div>
-            <div><label className="text-xs text-slate-400 block mb-1">Confirm Password</label><input className={F} type="password" value={pwForm.confirm} onChange={e => setPwForm({ ...pwForm, confirm: e.target.value })} /></div>
-            {pwError && <p className="md:col-span-3 text-xs text-red-400">{pwError}</p>}
-            <div className="md:col-span-3 flex gap-2">
-              <button onClick={savePassword} disabled={saving} className="px-4 py-2 rounded-lg bg-emerald-500 text-slate-950 font-semibold text-sm hover:bg-emerald-400 disabled:opacity-50">{saving ? "..." : "Update Password"}</button>
-              <button onClick={() => { setPwMode(false); setPwError(""); }} className="px-4 py-2 rounded-lg bg-slate-800 text-slate-200 text-sm hover:bg-slate-700">Cancel</button>
-            </div>
-          </div>
-        ) : (
-          <p className="text-xs text-slate-500">Your password is encrypted and secure.</p>
-        )}
       </div>
     </PageShell>
   );
